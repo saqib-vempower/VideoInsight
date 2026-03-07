@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the AI Email Quality Auditor application. Authentication is handled by an external system (Firebase Authentication), with minimal user data stored here for application functionality.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity. This typically corresponds to the Firebase Authentication User ID (UID)."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "The role assigned to the user within the application (e.g., 'admin', 'user')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "role",
+        "createdAt"
+      ]
+    },
+    "EmailAudit": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "EmailAudit",
+      "type": "object",
+      "description": "Stores the results of an AI-powered email quality analysis, including the original email, scores, detected issues, suggestions, and an improved version.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the EmailAudit entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who performed this email audit. (Relationship: User 1:N EmailAudit)"
+        },
+        "emailText": {
+          "type": "string",
+          "description": "The original email text submitted by the user for analysis."
+        },
+        "clarityScore": {
+          "type": "number",
+          "description": "AI-generated score (0-10) for the clarity of the email message."
+        },
+        "professionalismScore": {
+          "type": "number",
+          "description": "AI-generated score (0-10) for the professionalism and business appropriateness of the email's tone."
+        },
+        "grammarScore": {
+          "type": "number",
+          "description": "AI-generated score (0-10) for the correctness of spelling and grammar in the email."
+        },
+        "toneScore": {
+          "type": "number",
+          "description": "AI-generated score (0-10) for the politeness and constructiveness of the email's tone."
+        },
+        "concisenessScore": {
+          "type": "number",
+          "description": "AI-generated score (0-10) for the conciseness of the email, indicating avoidance of unnecessary wording."
+        },
+        "structureScore": {
+          "type": "number",
+          "description": "AI-generated score (0-10) for the overall structure of the email, including greeting, body, and closing."
+        },
+        "issuesDetected": {
+          "type": "array",
+          "description": "A list of specific issues detected in the email by the AI, such as filler phrases, passive voice, or aggressive language.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "suggestions": {
+          "type": "array",
+          "description": "A list of AI-generated suggestions for improving the original email.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "improvedEmail": {
+          "type": "string",
+          "description": "The AI-rewritten version of the email, incorporating improvements based on the analysis."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when this email audit was performed.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "emailText",
+        "clarityScore",
+        "professionalismScore",
+        "grammarScore",
+        "toneScore",
+        "concisenessScore",
+        "structureScore",
+        "issuesDetected",
+        "suggestions",
+        "improvedEmail",
+        "createdAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores individual user profiles. Access is restricted to the owning user (matching userId with request.auth.uid) for reads and writes. Includes user role for future authorization purposes. This path provides authorization independence via path-based ownership.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user, matching Firebase Authentication UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/emailAudits/{emailAuditId}",
+        "definition": {
+          "entityName": "EmailAudit",
+          "schema": {
+            "$ref": "#/backend/entities/EmailAudit"
+          },
+          "description": "Stores email audit results for a specific user as a subcollection. The 'userId' in the path intrinsically links audits to their owner, ensuring strong ownership-based security. This path, combined with the denormalized 'userId' field within the EmailAudit document itself, guarantees Authorization Independence and QAP compliance by allowing rules to directly verify 'request.auth.uid == userId' from the path without needing to get parent documents.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user, owner of these email audits, matching the parent 'users' collection document ID."
+            },
+            {
+              "name": "emailAuditId",
+              "description": "The unique ID of a specific email audit record."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed with a strong emphasis on Authorization Independence and Query-as-a-Principal (QAP) principles to ensure robust, debuggable, and scalable security rules. We adopt a hierarchical path structure for user-owned data, which intrinsically links documents to their owners and simplifies authorization.\n\n1.  **Users Collection (`/users/{userId}`):** This top-level collection stores individual user profiles. Each document ID (`{userId}`) directly corresponds to the Firebase Authentication UID. Authorization is path-based: a user can only read or modify their own user document if `request.auth.uid` matches the `{userId}` wildcard in the path. This structure naturally provides Authorization Independence for user profile management.\n\n2.  **Email Audits Subcollection (`/users/{userId}/emailAudits/{emailAuditId}`):** To strictly enforce ownership and facilitate QAPs, email audit records are stored as a subcollection under the respective user's document. This design choice is critical for several reasons:\n    *   **Authorization Independence:** The `{userId}` wildcard in the parent path directly identifies the owner of the `EmailAudit` document. Firestore security rules can directly check `request.auth.uid == userId` without needing to perform a `get()` operation on a parent `User` document. Additionally, the `EmailAudit` entity schema includes a `userId` field, which is denormalized and stored within each audit document. This denormalized field serves as an invariant, ensuring the `userId` in the document data always matches the `userId` in its parent path, further strengthening authorization checks and data integrity.\n    *   **QAP Compliance:** This hierarchical structure makes `list` operations inherently secure and QAP-compliant. When a user queries for their email audits, their query path will naturally be `/users/{{request.auth.uid}}/emailAudits`. The security rules can then simply `allow list: if request.auth.uid == userId;`. This ensures that a `list` query can only ever return audit documents belonging to the authenticated user, as the `userId` is embedded directly in the query path. It completely eliminates the risk of accidentally exposing other users' data through a broad `list` operation, as would be the case with a top-level collection requiring client-side `where('userId', '==', request.auth.uid)` filters. The server-side rules enforce the `userId` from the path, making it impossible to query another user's subcollection.\n\nThis design leverages structural segregation to separate distinct security postures (user profiles vs. user-owned data) and employs denormalization and hierarchical paths to build a highly secure, scalable, and easy-to-debug Firestore security model."
+  }
+}

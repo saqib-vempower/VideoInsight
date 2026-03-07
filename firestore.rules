@@ -1,0 +1,87 @@
+/**
+ * AI Email Quality Auditor - Security Rules
+ *
+ * Core Philosophy: 
+ * This ruleset implements a strict user-ownership model using a hierarchical data structure. 
+ * Access control is primarily enforced through path-based authorization, ensuring that users 
+ * can only interact with data nested under their own unique Firebase Authentication UID.
+ *
+ * Data Structure:
+ * - /users/{userId}: Root collection for user profiles.
+ * - /users/{userId}/emailAudits/{emailAuditId}: Subcollection for audit results.
+ *
+ * Key Security Decisions:
+ * - Ownership Isolation: Data is strictly partitioned by the {userId} wildcard in the path.
+ * - Relational Integrity: On document creation, the rules enforce that internal fields 
+ *   (like 'id' or 'userId') match the authenticated user's UID and the path parameter.
+ * - Immutability: Critical relational fields are marked immutable during updates to 
+ *   prevent data from being moved between user contexts.
+ * - Prototyping Flexibility: While authorization is strictly enforced, the specific 
+ *   shape of data (scores, text, suggestions) is not validated to allow for rapid iteration.
+ *
+ * Denormalization for Authorization:
+ * The 'userId' is used both in the path and as a field within the 'EmailAudit' entity. 
+ * This redundancy allows for efficient, independent authorization checks without 
+ * requiring lookups to parent documents.
+ */
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- GLOBAL HELPER FUNCTIONS ---
+
+    /**
+     * @description Checks if the request is made by a signed-in user.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the authenticated user's UID matches the provided userId.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the authenticated user owns the existing document.
+     * Used for update and delete operations to ensure the document exists and is owned.
+     */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Rules for the User profile collection.
+     * @path /users/{userId}
+     * @allow (create) User with UID 'abc' creating /users/abc.
+     * @deny (create) User with UID 'abc' creating /users/xyz.
+     * @principle Ownership: Users can only manage their own profile document.
+     */
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Rules for the Email Audit subcollection.
+       * @path /users/{userId}/emailAudits/{emailAuditId}
+       * @allow (list) User 'abc' listing /users/abc/emailAudits.
+       * @deny (get) User 'abc' reading /users/xyz/emailAudits/123.
+       * @principle Path-based Authorization: Subcollection access is restricted by the parent userId.
+       */
+      match /emailAudits/{emailAuditId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+      }
+    }
+
+  }
+}
