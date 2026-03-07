@@ -14,7 +14,7 @@ export function Navbar() {
     <nav className="border-b bg-card px-6 py-3 flex items-center justify-between sticky top-0 z-50">
       <Link href="/" className="flex items-center gap-2">
         <Sparkles className="text-primary h-6 w-6" />
-        <span className="font-headline font-bold text-xl tracking-tight text-primary">ClarityCo-Pilot</span>
+        <span className="font-headline font-bold text-xl tracking-tight text-primary">InboxInsight</span>
       </Link>
 
       <div className="flex items-center gap-4">

@@ -23,7 +23,7 @@ export default function Home() {
       <header className="p-6 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Sparkles className="text-primary h-8 w-8" />
-          <span className="font-headline font-bold text-2xl tracking-tight text-primary">ClarityCo-Pilot</span>
+          <span className="font-headline font-bold text-2xl tracking-tight text-primary">InboxInsight</span>
         </div>
       </header>
 
@@ -60,7 +60,7 @@ export default function Home() {
       </main>
 
       <footer className="mt-20 border-t py-12 text-center text-muted-foreground">
-        <p>&copy; {new Date().getFullYear()} ClarityCo-Pilot. All rights reserved.</p>
+        <p>&copy; {new Date().getFullYear()} InboxInsight. All rights reserved.</p>
       </footer>
     </div>
   );

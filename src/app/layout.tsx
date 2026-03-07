@@ -4,7 +4,7 @@ import { AuthProvider } from '@/lib/auth-context';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'ClarityCo-Pilot | AI Email Quality Auditor',
+  title: 'InboxInsight | AI Email Quality Auditor',
   description: 'Improve your professional communication with AI-powered email auditing.',
 };
 

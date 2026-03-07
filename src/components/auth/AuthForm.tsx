@@ -52,7 +52,7 @@ export function AuthForm() {
       <CardHeader>
         <CardTitle className="text-2xl font-headline text-center">{isLogin ? "Welcome Back" : "Create Account"}</CardTitle>
         <CardDescription className="text-center">
-          {isLogin ? "Sign in to analyze your emails" : "Join ClarityCo-Pilot today"}
+          {isLogin ? "Sign in to analyze your emails" : "Join InboxInsight today"}
         </CardDescription>
       </CardHeader>
       <CardContent>
