@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useAuth } from "@/lib/auth-context";
@@ -5,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { Sparkles, CheckCircle, Shield, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export default function Home() {
   const { user, loading } = useAuth();
@@ -16,14 +18,26 @@ export default function Home() {
     }
   }, [user, loading, router]);
 
+  const scrollToAuth = () => {
+    document.getElementById('auth-section')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   if (loading) return null;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-secondary/30">
-      <header className="p-6 flex items-center justify-between">
+      <header className="p-6 flex items-center justify-between container mx-auto">
         <div className="flex items-center gap-2">
           <Sparkles className="text-primary h-8 w-8" />
           <span className="font-headline font-bold text-2xl tracking-tight text-primary">InboxInsight</span>
+        </div>
+        <div className="flex gap-4 items-center">
+          <Button variant="ghost" className="hidden md:flex" onClick={scrollToAuth}>
+            Sign In
+          </Button>
+          <Button variant="default" onClick={scrollToAuth}>
+            Get Started
+          </Button>
         </div>
       </header>
 
@@ -52,15 +66,29 @@ export default function Home() {
               </div>
             ))}
           </div>
+          
+          <div className="pt-4">
+            <Button size="lg" className="h-14 px-8 text-lg font-bold" onClick={scrollToAuth}>
+              Start Your First Audit
+            </Button>
+          </div>
         </div>
 
-        <div className="flex-1 w-full max-w-md">
+        <div id="auth-section" className="flex-1 w-full max-w-md scroll-mt-24">
           <AuthForm />
         </div>
       </main>
 
-      <footer className="mt-20 border-t py-12 text-center text-muted-foreground">
-        <p>&copy; {new Date().getFullYear()} InboxInsight. All rights reserved.</p>
+      <footer className="mt-20 border-t py-12 text-center text-muted-foreground bg-card">
+        <div className="container mx-auto px-6">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+            <div className="flex items-center gap-2">
+              <Sparkles className="text-primary h-6 w-6" />
+              <span className="font-headline font-bold text-xl tracking-tight text-primary">InboxInsight</span>
+            </div>
+            <p>&copy; {new Date().getFullYear()} InboxInsight. All rights reserved.</p>
+          </div>
+        </div>
       </footer>
     </div>
   );

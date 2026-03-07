@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -12,28 +13,34 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export function AuthForm() {
-  const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAuth = async (mode: 'login' | 'signup') => {
+    if (!email || !password) return;
     setLoading(true);
 
     try {
-      if (isLogin) {
+      if (mode === 'login') {
         await signInWithEmailAndPassword(auth, email, password);
       } else {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
+        // Ensure all required fields from backend.json are included
         await setDoc(doc(db, "users", user.uid), {
+          id: user.uid,
           email: user.email,
           role: "user",
           createdAt: new Date().toISOString(),
+        });
+        toast({
+          title: "Account Created",
+          description: "Welcome to InboxInsight!",
         });
       }
     } catch (error: any) {
@@ -48,49 +55,78 @@ export function AuthForm() {
   };
 
   return (
-    <Card className="w-full max-w-md mx-auto shadow-xl border-t-4 border-t-primary">
-      <CardHeader>
-        <CardTitle className="text-2xl font-headline text-center">{isLogin ? "Welcome Back" : "Create Account"}</CardTitle>
+    <Card className="w-full max-w-md mx-auto shadow-xl border-t-4 border-t-primary overflow-hidden">
+      <CardHeader className="space-y-1 bg-muted/30 pb-8">
+        <CardTitle className="text-2xl font-headline text-center font-bold">Welcome to InboxInsight</CardTitle>
         <CardDescription className="text-center">
-          {isLogin ? "Sign in to analyze your emails" : "Join InboxInsight today"}
+          Professional email auditing powered by AI
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input 
-              id="email" 
-              type="email" 
-              placeholder="you@example.com" 
-              value={email} 
-              onChange={(e) => setEmail(e.target.value)} 
-              required 
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input 
-              id="password" 
-              type="password" 
-              value={password} 
-              onChange={(e) => setPassword(e.target.value)} 
-              required 
-            />
-          </div>
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Processing..." : isLogin ? "Sign In" : "Sign Up"}
-          </Button>
-          <div className="text-center mt-4">
-            <button
-              type="button"
-              onClick={() => setIsLogin(!isLogin)}
-              className="text-sm text-primary hover:underline"
-            >
-              {isLogin ? "Don't have an account? Sign Up" : "Already have an account? Sign In"}
-            </button>
-          </div>
-        </form>
+      <CardContent className="pt-6">
+        <Tabs defaultValue="login" className="w-full">
+          <TabsList className="grid w-full grid-cols-2 mb-8">
+            <TabsTrigger value="login">Login</TabsTrigger>
+            <TabsTrigger value="signup">Sign Up</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="login" className="space-y-4 animate-in fade-in zoom-in-95 duration-300">
+            <form onSubmit={(e) => { e.preventDefault(); handleAuth('login'); }} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="login-email">Email</Label>
+                <Input 
+                  id="login-email" 
+                  type="email" 
+                  placeholder="you@example.com" 
+                  value={email} 
+                  onChange={(e) => setEmail(e.target.value)} 
+                  required 
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="login-password">Password</Label>
+                <Input 
+                  id="login-password" 
+                  type="password" 
+                  value={password} 
+                  onChange={(e) => setPassword(e.target.value)} 
+                  required 
+                />
+              </div>
+              <Button type="submit" className="w-full h-11" disabled={loading}>
+                {loading ? "Signing In..." : "Sign In"}
+              </Button>
+            </form>
+          </TabsContent>
+
+          <TabsContent value="signup" className="space-y-4 animate-in fade-in zoom-in-95 duration-300">
+            <form onSubmit={(e) => { e.preventDefault(); handleAuth('signup'); }} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="signup-email">Email</Label>
+                <Input 
+                  id="signup-email" 
+                  type="email" 
+                  placeholder="you@example.com" 
+                  value={email} 
+                  onChange={(e) => setEmail(e.target.value)} 
+                  required 
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="signup-password">Password</Label>
+                <Input 
+                  id="signup-password" 
+                  type="password" 
+                  value={password} 
+                  onChange={(e) => setPassword(e.target.value)} 
+                  required 
+                />
+              </div>
+              <Button type="submit" className="w-full h-11" disabled={loading}>
+                {loading ? "Creating Account..." : "Create Account"}
+              </Button>
+            </form>
+          </TabsContent>
+        </Tabs>
       </CardContent>
     </Card>
   );
