@@ -7,6 +7,8 @@ import { ResultsDisplay } from "@/components/dashboard/ResultsDisplay";
 import { useAuth } from "@/lib/auth-context";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Plus } from "lucide-react";
 
 export default function DashboardPage() {
   const [result, setResult] = useState(null);
@@ -25,15 +27,28 @@ export default function DashboardPage() {
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
       <main className="flex-1 container mx-auto px-6 py-8 space-y-8">
-        <header className="space-y-2">
-          <h1 className="text-3xl font-headline font-bold text-primary">Email Auditor</h1>
-          <p className="text-muted-foreground">Paste your draft below to receive a comprehensive quality analysis.</p>
+        <header className="flex justify-between items-start">
+          <div className="space-y-2">
+            <h1 className="text-3xl font-headline font-bold text-primary">Email Auditor</h1>
+            <p className="text-muted-foreground">Paste your draft below to receive a comprehensive quality analysis.</p>
+          </div>
+          {result && (
+            <Button 
+              variant="outline" 
+              onClick={() => setResult(null)} 
+              className="flex items-center gap-2 animate-in fade-in duration-300"
+            >
+              <Plus className="h-4 w-4" />
+              New Audit
+            </Button>
+          )}
         </header>
 
         <div className="grid grid-cols-1 gap-8">
-          <EmailInput onResult={setResult} />
-          {result && (
-            <div id="results" className="pt-8">
+          {!result ? (
+            <EmailInput onResult={setResult} />
+          ) : (
+            <div id="results" className="pt-4">
               <h2 className="text-2xl font-headline font-bold mb-6 flex items-center gap-2">
                 <span className="h-8 w-1 bg-primary rounded-full"></span>
                 Analysis Results
