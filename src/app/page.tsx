@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useAuth } from "@/lib/auth-context";
@@ -65,12 +64,6 @@ export default function Home() {
                 <span className="font-medium">{feature.text}</span>
               </div>
             ))}
-          </div>
-          
-          <div className="pt-4">
-            <Button size="lg" className="h-14 px-8 text-lg font-bold" onClick={scrollToAuth}>
-              Start Your First Audit
-            </Button>
           </div>
         </div>
 
