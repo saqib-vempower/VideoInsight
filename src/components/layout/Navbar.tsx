@@ -33,14 +33,6 @@ export function Navbar() {
         ) : user ? (
           <>
             <div className="hidden lg:flex items-center gap-1">
-              {profile?.role === 'qa' && (
-                <Link href="/qa-dashboard">
-                  <Button variant="ghost" size="sm" className="flex items-center gap-2 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 transition-all font-semibold">
-                    <BarChart3 className="h-4 w-4" />
-                    <span>QA Portal</span>
-                  </Button>
-                </Link>
-              )}
               <Link href="/dashboard">
                 <Button variant="ghost" size="sm" className="flex items-center gap-2 hover:bg-primary/10 hover:text-primary transition-all">
                   <LayoutDashboard className="h-4 w-4" />
@@ -60,6 +52,19 @@ export function Navbar() {
                 </Button>
               </Link>
             </div>
+
+            {profile?.role === 'qa' && (
+              <Link href="/qa-dashboard">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="flex items-center gap-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-700 transition-all ml-2 font-bold animate-in fade-in zoom-in-95 duration-300"
+                >
+                  <BarChart3 className="h-4 w-4" />
+                  <span className="hidden sm:inline">QA Dashboard</span>
+                </Button>
+              </Link>
+            )}
 
             <Button 
               variant="outline" 
