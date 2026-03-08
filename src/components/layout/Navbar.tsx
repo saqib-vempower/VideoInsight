@@ -1,24 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
+import { useUser, useAuth, useFirestore, useMemoFirebase } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { Button } from "@/components/ui/button";
-import { Mail, History, LogOut, LayoutDashboard, Video, BarChart3, ShieldCheck } from "lucide-react";
-import { doc } from "firebase/firestore";
+import { Mail, History, LogOut, LayoutDashboard, Video } from "lucide-react";
 
 export function Navbar() {
   const { user } = useUser();
   const auth = useAuth();
-  const firestore = useFirestore();
-
-  const userRef = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return doc(firestore, "users", user.uid);
-  }, [firestore, user]);
-
-  const { data: userData } = useDoc(userRef);
-  const isQA = userData?.role === 'qa';
 
   return (
     <nav className="border-b bg-card px-6 py-3 flex items-center justify-between sticky top-0 z-50 shadow-sm animate-in fade-in slide-in-from-top duration-500">
@@ -49,14 +39,6 @@ export function Navbar() {
                   <span>History</span>
                 </Button>
               </Link>
-              {isQA && (
-                <Link href="/qa-dashboard">
-                  <Button variant="ghost" size="sm" className="flex items-center gap-2 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 transition-all font-semibold">
-                    <BarChart3 className="h-4 w-4" />
-                    <span>QA Dashboard</span>
-                  </Button>
-                </Link>
-              )}
             </div>
 
             <Button 
