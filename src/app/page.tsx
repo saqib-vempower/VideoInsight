@@ -46,15 +46,16 @@ export default function Home() {
         <section className="flex flex-col items-center text-center gap-12 py-12">
           <div className="space-y-8 max-w-4xl">
             <div className="space-y-6">
-              <h1 className="text-5xl md:text-7xl font-extrabold font-headline leading-tight tracking-tight text-primary">
-                Write Better <span className="text-accent-foreground underline decoration-accent">Emails</span> <br /> & Run Smarter <span className="text-accent-foreground underline decoration-accent">Meetings</span>.
+              <h1 className="text-5xl md:text-7xl font-extrabold font-headline leading-tight tracking-tight text-primary animate-in fade-in slide-in-from-top-6 duration-1000 ease-out">
+                AI-Powered Insights for Better <br /> 
+                <span className="text-accent-foreground underline decoration-accent">✉️ Emails</span> & <span className="text-accent-foreground underline decoration-accent">🤝 Meetings</span>
               </h1>
-              <p className="text-xl md:text-2xl text-muted-foreground leading-relaxed max-w-2xl mx-auto">
+              <p className="text-xl md:text-2xl text-muted-foreground leading-relaxed max-w-2xl mx-auto animate-in fade-in slide-in-from-bottom-6 duration-1000 delay-200 fill-mode-both">
                 Audit your professional communication with AI. Get instant quality scores, behavioral insights from recordings, and AI-powered rewrites that convert.
               </p>
             </div>
 
-            <div className="flex justify-center pt-4">
+            <div className="flex justify-center pt-4 animate-in fade-in zoom-in-95 duration-1000 delay-500 fill-mode-both">
               <Link href="/login">
                 <Button size="lg" className="h-14 px-12 text-xl gap-3 shadow-lg hover:shadow-xl transition-all">
                   Get Started 🚀
@@ -62,7 +63,7 @@ export default function Home() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-12">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-12 animate-in fade-in duration-1000 delay-700 fill-mode-both">
               {[
                 { icon: Zap, text: "Instant Scoring" },
                 { icon: CheckCircle, text: "Grammar Audit" },
