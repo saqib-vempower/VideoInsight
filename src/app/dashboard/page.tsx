@@ -6,19 +6,27 @@ import { EmailInput } from "@/components/dashboard/EmailInput";
 import { ResultsDisplay } from "@/components/dashboard/ResultsDisplay";
 import { MeetingInput } from "@/components/meetings/MeetingInput";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore, useMemoFirebase, useDoc } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Plus, Mail, Video, History } from "lucide-react";
+import { Plus, Mail, Video, History, BarChart3 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Link from "next/link";
+import { doc } from "firebase/firestore";
 
 export default function DashboardPage() {
   const [result, setResult] = useState<any>(null);
   const [activeTab, setActiveTab] = useState("email");
   const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
   const router = useRouter();
+
+  const userProfileRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, "users", user.uid);
+  }, [firestore, user]);
+  const { data: profile } = useDoc(userProfileRef);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -46,6 +54,14 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="flex items-center gap-3">
+            {profile?.role === 'qa' && (
+              <Link href="/qa-dashboard">
+                <Button variant="outline" className="flex items-center gap-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-700 animate-in fade-in slide-in-from-right duration-500">
+                  <BarChart3 className="h-4 w-4" />
+                  QA Dashboard
+                </Button>
+              </Link>
+            )}
             <Link href="/history">
               <Button variant="ghost" className="flex items-center gap-2">
                 <History className="h-4 w-4" />
