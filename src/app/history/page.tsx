@@ -2,21 +2,25 @@
 
 import { useState } from "react";
 import { Navbar } from "@/components/layout/Navbar";
-import { useUser, useFirestore, useMemoFirebase, useCollection } from "@/firebase";
-import { collection, query, orderBy } from "firebase/firestore";
+import { useUser, useFirestore, useMemoFirebase, useCollection, deleteDocumentNonBlocking } from "@/firebase";
+import { collection, query, orderBy, doc } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Calendar, ChevronRight, FileSearch, Mail, Video, Mic, Clock, ShieldAlert, ShieldCheck, Shield } from "lucide-react";
+import { Loader2, Calendar, ChevronRight, FileSearch, Mail, Video, Mic, Clock, ShieldAlert, ShieldCheck, Shield, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { ResultsDisplay } from "@/components/dashboard/ResultsDisplay";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { useToast } from "@/hooks/use-toast";
 
 export default function HistoryPage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
+  const { toast } = useToast();
   const [selectedAudit, setSelectedAudit] = useState<any>(null);
+  const [auditToDelete, setAuditToDelete] = useState<any>(null);
 
   // Email Audits Query
   const emailAuditsQuery = useMemoFirebase(() => {
@@ -52,6 +56,21 @@ export default function HistoryPage() {
     return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length * 10) / 10;
   };
 
+  const handleDelete = () => {
+    if (!auditToDelete || !firestore || !user) return;
+
+    const collectionName = auditToDelete.type === 'email' ? 'emailAudits' : 'meetingAudits';
+    const auditRef = doc(firestore, "users", user.uid, collectionName, auditToDelete.id);
+
+    deleteDocumentNonBlocking(auditRef);
+    setAuditToDelete(null);
+
+    toast({
+      title: "Audit Deleted",
+      description: "The audit report has been permanently removed.",
+    });
+  };
+
   const isLoading = emailsLoading || meetingsLoading;
 
   return (
@@ -61,7 +80,7 @@ export default function HistoryPage() {
         <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="space-y-2">
             <h1 className="text-3xl font-headline font-bold text-primary">Audit History</h1>
-            <p className="text-muted-foreground">Review your past email and meeting intelligence reports.</p>
+            <p className="text-muted-foreground">Review and manage your past communication intelligence reports.</p>
           </div>
         </header>
 
@@ -79,15 +98,14 @@ export default function HistoryPage() {
               <h3 className="text-xl font-bold">Your history is empty</h3>
               <p className="text-muted-foreground max-w-sm">Start your first audit to see detailed communication analytics and AI-powered suggestions here.</p>
               <div className="flex gap-4">
-                <Button onClick={() => window.location.href='/dashboard'}>Audit Email</Button>
-                <Button variant="outline" onClick={() => window.location.href='/meetings'}>Audit Meeting</Button>
+                <Button onClick={() => window.location.href='/dashboard'}>Go to Dashboard</Button>
               </div>
             </div>
           </Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {allAudits.map((audit) => (
-              <Card key={audit.id} className="hover:shadow-md transition-shadow group relative overflow-hidden">
+              <Card key={`${audit.type}-${audit.id}`} className="hover:shadow-md transition-shadow group relative overflow-hidden">
                 <div className={`absolute top-0 left-0 w-1 h-full ${audit.type === 'email' ? 'bg-primary' : 'bg-accent'}`} />
                 <CardHeader className="pb-2">
                   <div className="flex justify-between items-start">
@@ -107,10 +125,23 @@ export default function HistoryPage() {
                         )}
                       </div>
                     </div>
-                    <div className={`h-12 w-12 rounded-full flex flex-col items-center justify-center border-2 ${audit.type === 'email' ? 'border-primary/20 bg-primary/5' : 'border-accent/20 bg-accent/5'}`}>
-                      <span className={`text-lg font-bold ${audit.type === 'email' ? 'text-primary' : 'text-accent-foreground'}`}>
-                        {getOverallScore(audit)}
-                      </span>
+                    <div className="flex flex-col items-end gap-2">
+                      <div className={`h-12 w-12 rounded-full flex flex-col items-center justify-center border-2 ${audit.type === 'email' ? 'border-primary/20 bg-primary/5' : 'border-accent/20 bg-accent/5'}`}>
+                        <span className={`text-lg font-bold ${audit.type === 'email' ? 'text-primary' : 'text-accent-foreground'}`}>
+                          {getOverallScore(audit)}
+                        </span>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setAuditToDelete(audit);
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
                   </div>
                   <CardTitle className="text-base font-headline line-clamp-2 mt-4 min-h-[3rem]">
@@ -146,6 +177,25 @@ export default function HistoryPage() {
         )}
       </main>
 
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!auditToDelete} onOpenChange={(open) => !open && setAuditToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete the selected {auditToDelete?.type} audit report. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete Report
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* View Details Dialog */}
       <Dialog open={!!selectedAudit} onOpenChange={() => setSelectedAudit(null)}>
         <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
