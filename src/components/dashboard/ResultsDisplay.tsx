@@ -5,20 +5,19 @@ import { Badge } from "@/components/ui/badge";
 import { ScoreCards } from "./ScoreCards";
 import { ScoreChart } from "./ScoreChart";
 import { Lightbulb, Info, FileText, CheckCircle } from "lucide-react";
-import { Separator } from "@/components/ui/separator";
 
 interface Result {
   scores: {
     clarity: number;
-    professionalism: number;
-    grammar: number;
+    productivity: number;
+    participation: number;
+    actionability: number;
     tone: number;
-    conciseness: number;
     structure: number;
   };
   issues_detected: string[];
   suggestions: string[];
-  improved_email: string;
+  improved_summary: string;
 }
 
 export function ResultsDisplay({ result }: { result: Result }) {
@@ -32,14 +31,14 @@ export function ResultsDisplay({ result }: { result: Result }) {
         <div className="flex-1 space-y-6">
           <Card className="bg-primary/5 border-primary/20">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-lg font-headline">Overall Communication Score</CardTitle>
+              <CardTitle className="text-lg font-headline">Overall Productivity Score</CardTitle>
               <div className="h-16 w-16 rounded-full border-4 border-primary flex items-center justify-center bg-card shadow-sm">
                 <span className="text-2xl font-bold text-primary">{overallScore}</span>
               </div>
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">
-                Based on your professional business communication metrics.
+                Based on key collaboration and meeting efficiency metrics.
               </p>
             </CardContent>
           </Card>
@@ -64,14 +63,14 @@ export function ResultsDisplay({ result }: { result: Result }) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Lightbulb className="h-5 w-5 text-amber-500" />
-                AI Suggestions
+                Meeting Insights
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {result.issues_detected.length > 0 && (
                 <div className="space-y-2">
                   <h4 className="text-sm font-semibold text-muted-foreground flex items-center gap-1">
-                    Detected Issues
+                    Potential Issues
                   </h4>
                   <div className="flex flex-wrap gap-2">
                     {result.issues_detected.map((issue, idx) => (
@@ -96,12 +95,12 @@ export function ResultsDisplay({ result }: { result: Result }) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <FileText className="h-5 w-5 text-accent" />
-                Improved Email Version
+                AI Meeting Summary & Action Items
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="bg-card p-4 rounded-md border text-sm whitespace-pre-wrap leading-relaxed min-h-[200px]">
-                {result.improved_email}
+                {result.improved_summary}
               </div>
             </CardContent>
           </Card>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useUser, useAuth } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { Button } from "@/components/ui/button";
-import { Sparkles, History, LogOut, LayoutDashboard } from "lucide-react";
+import { Target, History, LogOut, LayoutDashboard } from "lucide-react";
 
 export function Navbar() {
   const { user } = useUser();
@@ -13,8 +13,8 @@ export function Navbar() {
   return (
     <nav className="border-b bg-card px-6 py-3 flex items-center justify-between sticky top-0 z-50">
       <Link href="/" className="flex items-center gap-2">
-        <Sparkles className="text-primary h-6 w-6" />
-        <span className="font-headline font-bold text-xl tracking-tight text-primary">InboxInsight</span>
+        <Target className="text-primary h-6 w-6" />
+        <span className="font-headline font-bold text-xl tracking-tight text-primary">MeetingInsight</span>
       </Link>
 
       <div className="flex items-center gap-4">
@@ -23,7 +23,7 @@ export function Navbar() {
             <Link href="/dashboard">
               <Button variant="ghost" className="flex items-center gap-2">
                 <LayoutDashboard className="h-4 w-4" />
-                <span>Analyzer</span>
+                <span>Meeting Analyzer</span>
               </Button>
             </Link>
             <Link href="/history">

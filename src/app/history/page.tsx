@@ -39,8 +39,8 @@ export default function HistoryPage() {
       <main className="flex-1 container mx-auto px-6 py-8 space-y-8">
         <header className="flex justify-between items-center">
           <div className="space-y-2">
-            <h1 className="text-3xl font-headline font-bold text-primary">Audit History</h1>
-            <p className="text-muted-foreground">View your previously analyzed email reports.</p>
+            <h1 className="text-3xl font-headline font-bold text-primary">Meeting History</h1>
+            <p className="text-muted-foreground">View your previously analyzed meeting reports.</p>
           </div>
         </header>
 
@@ -55,8 +55,8 @@ export default function HistoryPage() {
               <div className="p-4 bg-muted rounded-full">
                 <FileSearch className="h-12 w-12 text-muted-foreground" />
               </div>
-              <h3 className="text-xl font-bold">No Audits Found</h3>
-              <p className="text-muted-foreground">You haven't analyzed any emails yet.</p>
+              <h3 className="text-xl font-bold">No Meetings Found</h3>
+              <p className="text-muted-foreground">You haven't analyzed any meeting transcripts yet.</p>
               <Button onClick={() => window.location.href='/dashboard'}>Go to Analyzer</Button>
             </div>
           </Card>
@@ -84,7 +84,7 @@ export default function HistoryPage() {
                     className="w-full justify-between group-hover:bg-primary/5 group-hover:text-primary"
                     onClick={() => setSelectedAudit(audit)}
                   >
-                    View Report
+                    View Insights
                     <ChevronRight className="h-4 w-4" />
                   </Button>
                 </CardContent>
@@ -97,19 +97,19 @@ export default function HistoryPage() {
       <Dialog open={!!selectedAudit} onOpenChange={() => setSelectedAudit(null)}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-headline">Audit Report</DialogTitle>
+            <DialogTitle className="text-2xl font-headline">Meeting Insights Report</DialogTitle>
           </DialogHeader>
           {selectedAudit && (
             <div className="space-y-6">
               <div className="bg-muted/50 p-4 rounded-lg border">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Original Text</h4>
-                <p className="text-sm whitespace-pre-wrap italic">{selectedAudit.emailText}</p>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Transcript Snippet</h4>
+                <p className="text-sm whitespace-pre-wrap italic">{selectedAudit.emailText.substring(0, 1000)}...</p>
               </div>
               <ResultsDisplay result={{
                 scores: selectedAudit.scores,
                 issues_detected: selectedAudit.issuesDetected,
                 suggestions: selectedAudit.suggestions,
-                improved_email: selectedAudit.improvedEmail
+                improved_summary: selectedAudit.improvedEmail
               }} />
             </div>
           )}

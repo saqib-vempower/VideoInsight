@@ -6,19 +6,19 @@ import { CheckCircle2, AlertCircle, Sparkles, MessageSquare, Briefcase, FileText
 
 interface Scores {
   clarity: number;
-  professionalism: number;
-  grammar: number;
+  productivity: number;
+  participation: number;
+  actionability: number;
   tone: number;
-  conciseness: number;
   structure: number;
 }
 
 const scoreIcons = {
   clarity: <Sparkles className="h-4 w-4" />,
-  professionalism: <Briefcase className="h-4 w-4" />,
-  grammar: <CheckCircle2 className="h-4 w-4" />,
+  productivity: <Briefcase className="h-4 w-4" />,
+  participation: <CheckCircle2 className="h-4 w-4" />,
   tone: <MessageSquare className="h-4 w-4" />,
-  conciseness: <AlertCircle className="h-4 w-4" />,
+  actionability: <AlertCircle className="h-4 w-4" />,
   structure: <FileText className="h-4 w-4" />,
 };
 

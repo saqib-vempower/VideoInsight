@@ -29,8 +29,8 @@ export default function DashboardPage() {
       <main className="flex-1 container mx-auto px-6 py-8 space-y-8">
         <header className="flex justify-between items-start">
           <div className="space-y-2">
-            <h1 className="text-3xl font-headline font-bold text-primary">Email Auditor</h1>
-            <p className="text-muted-foreground">Paste your draft below to receive a comprehensive quality analysis.</p>
+            <h1 className="text-3xl font-headline font-bold text-primary">Meeting Analyzer</h1>
+            <p className="text-muted-foreground">Paste your meeting transcript below to receive a comprehensive productivity analysis.</p>
           </div>
           {result && (
             <Button 
@@ -39,7 +39,7 @@ export default function DashboardPage() {
               className="flex items-center gap-2 animate-in fade-in duration-300"
             >
               <Plus className="h-4 w-4" />
-              New Audit
+              New Analysis
             </Button>
           )}
         </header>
