@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -50,7 +49,7 @@ export function Navbar() {
             </Button>
           </>
         ) : (
-          <Link href="/">
+          <Link href="/login">
             <Button variant="default">Get Started</Button>
           </Link>
         )}

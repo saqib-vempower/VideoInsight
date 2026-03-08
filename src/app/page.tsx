@@ -3,10 +3,10 @@
 import { useUser } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { AuthForm } from "@/components/auth/AuthForm";
-import { Sparkles, CheckCircle, Shield, Zap, Mail, MessageSquare, Video, Mic, LineChart, FileText, ArrowRight } from "lucide-react";
+import { Sparkles, CheckCircle, Zap, Mail, MessageSquare, Video, LineChart, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import Link from "next/link";
 
 export default function Home() {
   const { user, isUserLoading } = useUser();
@@ -18,65 +18,66 @@ export default function Home() {
     }
   }, [user, isUserLoading, router]);
 
-  const scrollToAuth = () => {
-    document.getElementById('auth-section')?.scrollIntoView({ behavior: 'smooth' });
-  };
-
   if (isUserLoading) return null;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-secondary/30">
       <header className="p-6 flex items-center justify-between container mx-auto">
-        <div className="flex items-center gap-2">
+        <Link href="/" className="flex items-center gap-2">
           <Mail className="text-primary h-8 w-8" />
           <span className="font-headline font-bold text-2xl tracking-tight text-primary">InboxInsight</span>
-        </div>
+        </Link>
         <div className="flex gap-4 items-center">
-          <Button variant="ghost" className="hidden md:flex" onClick={scrollToAuth}>
-            Sign In
-          </Button>
-          <Button variant="default" onClick={scrollToAuth}>
-            Get Started
-          </Button>
+          <Link href="/login">
+            <Button variant="ghost" className="hidden md:flex">
+              Sign In
+            </Button>
+          </Link>
+          <Link href="/login">
+            <Button variant="default">
+              Get Started
+            </Button>
+          </Link>
         </div>
       </header>
 
       <main className="container mx-auto px-6 py-12 space-y-24">
         {/* Hero Section */}
-        <section className="flex flex-col lg:flex-row items-center gap-12">
-          <div className="flex-1 space-y-8 max-w-2xl">
-            <div className="space-y-4">
-              <h1 className="text-5xl font-extrabold font-headline leading-tight tracking-tight text-primary">
-                Write Better <span className="text-accent-foreground underline decoration-accent">Emails</span> & Run Smarter <span className="text-accent-foreground underline decoration-accent">Meetings</span>.
+        <section className="flex flex-col items-center text-center gap-12 py-12">
+          <div className="space-y-8 max-w-4xl">
+            <div className="space-y-6">
+              <h1 className="text-5xl md:text-7xl font-extrabold font-headline leading-tight tracking-tight text-primary">
+                Write Better <span className="text-accent-foreground underline decoration-accent">Emails</span> <br /> & Run Smarter <span className="text-accent-foreground underline decoration-accent">Meetings</span>.
               </h1>
-              <p className="text-xl text-muted-foreground leading-relaxed">
+              <p className="text-xl md:text-2xl text-muted-foreground leading-relaxed max-w-2xl mx-auto">
                 Audit your professional communication with AI. Get instant quality scores, behavioral insights from recordings, and AI-powered rewrites that convert.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex flex-col sm:flex-row justify-center gap-4 pt-4">
+              <Link href="/login">
+                <Button size="lg" className="h-14 px-10 text-lg gap-2">
+                  Start Free Audit <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+              <Button size="lg" variant="outline" className="h-14 px-10 text-lg" onClick={() => window.open('https://github.com', '_blank')}>
+                View on GitHub
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-12">
               {[
-                { icon: Zap, text: "Instant Quality Scoring" },
-                { icon: CheckCircle, text: "Grammar & Tone Audit" },
-                { icon: MessageSquare, text: "Clarity Improvements" },
-                { icon: Sparkles, text: "AI-Powered Rewrites" },
+                { icon: Zap, text: "Instant Scoring" },
+                { icon: CheckCircle, text: "Grammar Audit" },
+                { icon: MessageSquare, text: "Clarity Boost" },
+                { icon: Sparkles, text: "AI Rewrites" },
               ].map((feature, i) => (
-                <div key={i} className="flex items-center gap-3 bg-card p-4 rounded-lg shadow-sm border border-border/50">
-                  <feature.icon className="h-6 w-6 text-primary" />
+                <div key={i} className="flex items-center justify-center gap-3 bg-card p-4 rounded-lg shadow-sm border border-border/50">
+                  <feature.icon className="h-5 w-5 text-primary" />
                   <span className="font-medium">{feature.text}</span>
                 </div>
               ))}
             </div>
-            
-            <div className="pt-4">
-              <Button size="lg" onClick={scrollToAuth} className="gap-2">
-                Start Free Audit <ArrowRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-
-          <div id="auth-section" className="flex-1 w-full max-w-md scroll-mt-24">
-            <AuthForm />
           </div>
         </section>
 
@@ -110,7 +111,7 @@ export default function Home() {
                 <CardTitle>Meeting Intelligence</CardTitle>
               </CardHeader>
               <CardContent className="text-muted-foreground">
-                Upload Zoom recordings or audio clips. We extract key decisions, action items, and even behavioral cues to tell you who dominated the conversation and how to improve collaboration.
+                Upload Zoom recordings or audio clips. We extract key decisions, action items, and even behavioral cues to tell you who dominated the conversation.
               </CardContent>
             </Card>
 
@@ -122,7 +123,7 @@ export default function Home() {
                 <CardTitle>History & Progress</CardTitle>
               </CardHeader>
               <CardContent className="text-muted-foreground">
-                Track your communication scores over time. See how your professionalism improves and keep a searchable archive of all your past audit results and AI suggestions.
+                Track your communication scores over time. See how your professionalism improves and keep a searchable archive of all past audit results.
               </CardContent>
             </Card>
           </div>
@@ -196,12 +197,11 @@ export default function Home() {
             Join thousands of professionals using InboxInsight to send clearer emails and lead more productive meetings.
           </p>
           <div className="flex flex-col sm:flex-row justify-center gap-4">
-            <Button size="lg" onClick={scrollToAuth} className="h-14 px-10 text-lg">
-              Get Started for Free
-            </Button>
-            <Button size="lg" variant="outline" className="h-14 px-10 text-lg" onClick={() => window.open('https://github.com', '_blank')}>
-              View on GitHub
-            </Button>
+            <Link href="/login">
+              <Button size="lg" className="h-14 px-10 text-lg">
+                Get Started for Free
+              </Button>
+            </Link>
           </div>
         </section>
       </main>
@@ -225,5 +225,3 @@ export default function Home() {
     </div>
   );
 }
-
-import Link from "next/link";
