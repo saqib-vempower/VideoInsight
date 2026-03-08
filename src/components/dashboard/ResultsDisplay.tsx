@@ -1,12 +1,27 @@
 
 "use client";
 
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ScoreCards } from "./ScoreCards";
 import { ScoreChart } from "./ScoreChart";
-import { Lightbulb, Info, FileText, CheckCircle, ShieldAlert, ShieldCheck, Shield, MessageSquare, UserCheck } from "lucide-react";
+import { 
+  Lightbulb, 
+  Info, 
+  FileText, 
+  CheckCircle, 
+  ShieldAlert, 
+  ShieldCheck, 
+  Shield, 
+  MessageSquare, 
+  UserCheck,
+  Copy,
+  Check
+} from "lucide-react";
 import { FeedbackForm } from "@/components/qa/FeedbackForm";
+import { useToast } from "@/hooks/use-toast";
 
 interface Result {
   id?: string;
@@ -40,6 +55,9 @@ interface ResultsDisplayProps {
 }
 
 export function ResultsDisplay({ result, isQAMode = false }: ResultsDisplayProps) {
+  const [copied, setCopied] = useState(false);
+  const { toast } = useToast();
+
   const overallScore = Math.round(
     Object.values(result.scores).reduce((a, b) => (a as number) + (b as number), 0) / 6 * 10
   ) / 10;
@@ -50,6 +68,16 @@ export function ResultsDisplay({ result, isQAMode = false }: ResultsDisplayProps
       case 'medium': return 'text-amber-500 bg-amber-500/10 border-amber-500/20';
       default: return 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20';
     }
+  };
+
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(result.improved_email);
+    setCopied(true);
+    toast({
+      title: "Copied!",
+      description: "Improved email copied to clipboard.",
+    });
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const RiskIcon = result.spam_risk.risk_level === 'high' ? ShieldAlert : result.spam_risk.risk_level === 'medium' ? Shield : ShieldCheck;
@@ -134,47 +162,57 @@ export function ResultsDisplay({ result, isQAMode = false }: ResultsDisplayProps
         </div>
 
         <div className="flex-1 space-y-6">
-          <Card>
+          <Card className="border-amber-200 bg-amber-50/20">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Lightbulb className="h-5 w-5 text-amber-500" />
-                Email Insights
+                AI Rewrite Suggestions
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {result.issues_detected.length > 0 && (
                 <div className="space-y-2">
-                  <h4 className="text-sm font-semibold text-muted-foreground flex items-center gap-1">
-                    Potential Issues
+                  <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-1">
+                    Detected Quality Issues
                   </h4>
                   <div className="flex flex-wrap gap-2">
                     {result.issues_detected.map((issue, idx) => (
-                      <Badge key={idx} variant="destructive" className="capitalize">{issue}</Badge>
+                      <Badge key={idx} variant="outline" className="capitalize bg-white border-destructive/20 text-destructive">{issue}</Badge>
                     ))}
                   </div>
                 </div>
               )}
               
               <div className="space-y-3">
+                <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Actionable Suggestions</h4>
                 {result.suggestions.map((suggestion, idx) => (
-                  <div key={idx} className="flex gap-3 text-sm">
+                  <div key={idx} className="flex gap-3 text-sm p-2 rounded-md bg-white border border-amber-100 shadow-sm transition-all hover:shadow-md">
                     <CheckCircle className="h-5 w-5 text-emerald-500 shrink-0" />
-                    <p>{suggestion}</p>
+                    <p className="text-foreground/90 font-medium leading-relaxed">{suggestion}</p>
                   </div>
                 ))}
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-accent/30 bg-accent/5">
-            <CardHeader>
+          <Card className="border-accent/30 bg-accent/5 overflow-hidden">
+            <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="flex items-center gap-2">
                 <FileText className="h-5 w-5 text-accent" />
-                AI Improved Email Rewrite
+                Optimized Rewrite
               </CardTitle>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="gap-2 h-8"
+                onClick={copyToClipboard}
+              >
+                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? "Copied" : "Copy"}
+              </Button>
             </CardHeader>
             <CardContent>
-              <div className="bg-card p-4 rounded-md border text-sm whitespace-pre-wrap leading-relaxed min-h-[200px]">
+              <div className="bg-card p-4 rounded-md border text-sm whitespace-pre-wrap leading-relaxed min-h-[200px] shadow-inner font-body">
                 {result.improved_email}
               </div>
             </CardContent>

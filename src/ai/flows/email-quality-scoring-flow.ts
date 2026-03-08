@@ -61,7 +61,7 @@ const EmailQualityScoringOutputSchema = z.object({
     .describe('List of detected issues like filler phrases, passive voice, or aggressive language.'),
   suggestions: z
     .array(z.string())
-    .describe('List of suggestions for improving the email.'),
+    .describe('Actionable rewrite suggestions to improve the email content.'),
   improved_email: z.string().describe('An improved version of the email.'),
 });
 export type EmailQualityScoringOutput = z.infer<
@@ -97,12 +97,9 @@ Check for:
 - Sensitive data exposure (unprotected PII, account numbers, or passwords)
 - Suspicious links or deceptive calls to action
 
-3. CONTENT ANALYSIS:
-Detect:
-- filler phrases
-- passive voice
-- aggressive language
-- missing greeting or closing
+3. CONTENT ANALYSIS & REWRITE SUGGESTIONS:
+- Detect filler phrases, passive voice, and aggressive language.
+- Provide a list of SPECIFIC "Rewrite Suggestions". These should be concrete actions the user can take (e.g., "Change 'I think that' to 'I am confident that'").
 
 Return response strictly in JSON format including:
 scores
