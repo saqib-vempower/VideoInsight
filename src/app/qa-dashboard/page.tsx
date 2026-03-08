@@ -39,18 +39,19 @@ export default function QADashboardPage() {
     if (!firestore || !user) return null;
     return doc(firestore, "users", user.uid);
   }, [firestore, user]);
-  const { data: profile } = useDoc(userProfileRef);
+  const { data: profile, isLoading: isProfileLoading } = useDoc(userProfileRef);
 
   // Queries for all audits across the organization
+  // Only create the query if the user is authenticated and verified as a QA
   const emailAuditsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || profile?.role !== 'qa') return null;
     return query(collectionGroup(firestore, "emailAudits"), orderBy("createdAt", "desc"), limit(100));
-  }, [firestore]);
+  }, [firestore, profile?.role]);
 
   const meetingAuditsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || profile?.role !== 'qa') return null;
     return query(collectionGroup(firestore, "meetingAudits"), orderBy("createdAt", "desc"), limit(100));
-  }, [firestore]);
+  }, [firestore, profile?.role]);
 
   const { data: emails, isLoading: emailsLoading } = useCollection(emailAuditsQuery);
   const { data: meetings, isLoading: meetingsLoading } = useCollection(meetingAuditsQuery);
@@ -61,7 +62,14 @@ export default function QADashboardPage() {
     }
   }, [user, isUserLoading, router]);
 
-  if (isUserLoading || emailsLoading || meetingsLoading) {
+  // Strict redirect if we've loaded the profile and the user is NOT a QA
+  useEffect(() => {
+    if (!isProfileLoading && profile && profile.role !== 'qa') {
+      router.push("/dashboard");
+    }
+  }, [profile, isProfileLoading, router]);
+
+  if (isUserLoading || isProfileLoading || emailsLoading || meetingsLoading) {
     return (
       <div className="min-h-screen flex flex-col bg-background">
         <Navbar />
@@ -72,9 +80,8 @@ export default function QADashboardPage() {
     );
   }
 
-  // Strictly enforce QA role access
-  if (profile && profile.role !== 'qa') {
-    router.push("/dashboard");
+  // Double-check role before rendering
+  if (!profile || profile.role !== 'qa') {
     return null;
   }
 

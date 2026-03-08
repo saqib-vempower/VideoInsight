@@ -13,8 +13,10 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    // Safely check if the current user has the QA role
     function isQA() {
-      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'qa';
+      return isSignedIn() && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'qa';
     }
 
     // --- COLLECTION RULES ---
@@ -41,12 +43,12 @@ service cloud.firestore {
       }
     }
 
-    // Allow collectionGroup queries for QA teams to monitor performance
+    // Allow collectionGroup queries for QA teams to monitor performance across all users
     match /{path=**}/emailAudits/{auditId} {
-      allow list: if isQA();
+      allow get, list: if isQA();
     }
     match /{path=**}/meetingAudits/{auditId} {
-      allow list: if isQA();
+      allow get, list: if isQA();
     }
 
   }
