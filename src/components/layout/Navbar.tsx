@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -61,7 +60,7 @@ export function Navbar() {
                   className="flex items-center gap-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-700 transition-all ml-2 font-bold animate-in fade-in zoom-in-95 duration-300"
                 >
                   <BarChart3 className="h-4 w-4" />
-                  <span className="hidden sm:inline">QA Dashboard</span>
+                  <span className="hidden sm:inline">qa-dashboard</span>
                 </Button>
               </Link>
             )}
