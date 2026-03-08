@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -15,11 +16,13 @@ import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-import { Mail } from "lucide-react";
+import { Mail, ShieldCheck, User, Hammer } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 export function AuthForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState<"user" | "qa" | "admin">("user");
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
   const auth = useAuth();
@@ -40,7 +43,7 @@ export function AuthForm() {
         const userData = {
           id: user.uid,
           email: user.email,
-          role: "user",
+          role: role,
           createdAt: new Date().toISOString(),
         };
 
@@ -54,7 +57,7 @@ export function AuthForm() {
 
         toast({
           title: "Account Created",
-          description: "Welcome to InboxInsight!",
+          description: `Welcome to InboxInsight as a ${role}!`,
         });
       }
     } catch (error: any) {
@@ -74,30 +77,29 @@ export function AuthForm() {
         <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
           <Mail className="h-24 w-24 rotate-12" />
         </div>
-        <CardTitle className="text-2xl font-headline text-center font-bold">Welcome to InboxInsight</CardTitle>
+        <CardTitle className="text-2xl font-headline text-center font-bold">InboxInsight Portal</CardTitle>
         <CardDescription className="text-center">
-          Professional email auditing powered by AI
+          Secure access for all communication auditors
         </CardDescription>
       </CardHeader>
       <CardContent className="pt-6">
         <Tabs defaultValue="login" className="grid w-full">
           <TabsList className="grid w-full grid-cols-2 mb-8 bg-muted/50 p-1">
             <TabsTrigger value="login" className="data-[state=active]:shadow-md">Login</TabsTrigger>
-            <TabsTrigger value="signup" className="data-[state=active]:shadow-md">Sign Up</TabsTrigger>
+            <TabsTrigger value="signup" className="data-[state=active]:shadow-md">New Account</TabsTrigger>
           </TabsList>
           
           <TabsContent value="login" className="space-y-4 animate-in fade-in zoom-in-95 duration-300">
             <form onSubmit={(e) => { e.preventDefault(); handleAuth('login'); }} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="login-email">Email</Label>
+                <Label htmlFor="login-email">Email Address</Label>
                 <Input 
                   id="login-email" 
                   type="email" 
-                  placeholder="you@example.com" 
+                  placeholder="name@company.com" 
                   value={email} 
                   onChange={(e) => setEmail(e.target.value)} 
                   required 
-                  className="focus:ring-primary"
                 />
               </div>
               <div className="space-y-2">
@@ -108,42 +110,76 @@ export function AuthForm() {
                   value={password} 
                   onChange={(e) => setPassword(e.target.value)} 
                   required 
-                  className="focus:ring-primary"
                 />
               </div>
-              <Button type="submit" className="w-full h-11 transition-all hover:scale-[1.02] active:scale-[0.98]" disabled={loading}>
-                {loading ? "Signing In..." : "Sign In"}
+              <Button type="submit" className="w-full h-11" disabled={loading}>
+                {loading ? "Authenticating..." : "Sign In to Dashboard"}
               </Button>
             </form>
           </TabsContent>
 
-          <TabsContent value="signup" className="space-y-4 animate-in fade-in zoom-in-95 duration-300">
+          <TabsContent value="signup" className="space-y-6 animate-in fade-in zoom-in-95 duration-300">
             <form onSubmit={(e) => { e.preventDefault(); handleAuth('signup'); }} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="signup-email">Email</Label>
+                <Label htmlFor="signup-email">Work Email</Label>
                 <Input 
                   id="signup-email" 
                   type="email" 
-                  placeholder="you@example.com" 
+                  placeholder="name@company.com" 
                   value={email} 
                   onChange={(e) => setEmail(e.target.value)} 
                   required 
-                  className="focus:ring-primary"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="signup-password">Password</Label>
+                <Label htmlFor="signup-password">Create Password</Label>
                 <Input 
                   id="signup-password" 
                   type="password" 
                   value={password} 
                   onChange={(e) => setPassword(e.target.value)} 
                   required 
-                  className="focus:ring-primary"
                 />
               </div>
-              <Button type="submit" className="w-full h-11 transition-all hover:scale-[1.02] active:scale-[0.98]" disabled={loading}>
-                {loading ? "Creating Account..." : "Create Account"}
+
+              <div className="space-y-3 pt-2">
+                <Label className="text-sm font-bold text-muted-foreground uppercase tracking-widest">Select Your Role</Label>
+                <RadioGroup value={role} onValueChange={(v: any) => setRole(v)} className="grid grid-cols-1 gap-2">
+                  <div className={`flex items-center space-x-3 p-3 rounded-lg border transition-all cursor-pointer ${role === 'user' ? 'bg-primary/5 border-primary shadow-sm' : 'hover:bg-muted'}`} onClick={() => setRole('user')}>
+                    <RadioGroupItem value="user" id="role-user" />
+                    <Label htmlFor="role-user" className="flex items-center gap-2 cursor-pointer">
+                      <User className="h-4 w-4 text-primary" />
+                      <div>
+                        <p className="font-bold">Standard User</p>
+                        <p className="text-[10px] text-muted-foreground">Audit your own emails and meetings.</p>
+                      </div>
+                    </Label>
+                  </div>
+                  <div className={`flex items-center space-x-3 p-3 rounded-lg border transition-all cursor-pointer ${role === 'qa' ? 'bg-emerald-50 border-emerald-500 shadow-sm' : 'hover:bg-muted'}`} onClick={() => setRole('qa')}>
+                    <RadioGroupItem value="qa" id="role-qa" />
+                    <Label htmlFor="role-qa" className="flex items-center gap-2 cursor-pointer">
+                      <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                      <div>
+                        <p className="font-bold">QA Member</p>
+                        <p className="text-[10px] text-muted-foreground">Review global audits and provide feedback.</p>
+                      </div>
+                    </Label>
+                  </div>
+                  <div className={`flex items-center space-x-3 p-3 rounded-lg border transition-all cursor-pointer ${role === 'admin' ? 'bg-amber-50 border-amber-500 shadow-sm' : 'hover:bg-muted'}`} onClick={() => setRole('admin')}>
+                    <RadioGroupItem value="admin" id="role-admin" />
+                    <Label htmlFor="role-admin" className="flex items-center gap-2 cursor-pointer">
+                      <Hammer className="h-4 w-4 text-amber-600" />
+                      <div>
+                        <p className="font-bold">Administrator</p>
+                        <p className="text-[10px] text-muted-foreground">Full system control and user management.</p>
+                      </div>
+                    </Label>
+                  </div>
+                </RadioGroup>
+              </div>
+
+              <Button type="submit" className="w-full h-11" disabled={loading}>
+                {loading ? "Creating Profile..." : "Initialize Account"}
               </Button>
             </form>
           </TabsContent>

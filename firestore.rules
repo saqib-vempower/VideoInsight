@@ -14,43 +14,52 @@ service cloud.firestore {
     }
 
     // Safely check if the current user has the QA role
-    // Using exists() and getting the data from the user profile
     function isQA() {
       return isSignedIn() && 
              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'qa';
     }
 
+    // Safely check if the current user has the Admin role
+    function isAdmin() {
+      return isSignedIn() && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
     // --- COLLECTION RULES ---
 
+    // Admin has full access to everything
+    match /{path=**} {
+      allow read, write: if isAdmin();
+    }
+
     match /users/{userId} {
-      // Simplifed owner check to avoid race conditions during first login
-      allow get: if isOwner(userId) || isQA();
-      allow list: if isQA();
+      allow get: if isOwner(userId) || isQA() || isAdmin();
+      allow list: if isQA() || isAdmin();
       allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isOwner(userId) || isAdmin();
 
       match /emailAudits/{emailAuditId} {
-        allow get, list: if isOwner(userId) || isQA();
+        allow get, list: if isOwner(userId) || isQA() || isAdmin();
         allow create: if isOwner(userId) && request.resource.data.userId == userId;
-        allow update: if isOwner(userId) || isQA();
-        allow delete: if isOwner(userId);
+        allow update: if isOwner(userId) || isQA() || isAdmin();
+        allow delete: if isOwner(userId) || isAdmin();
       }
 
       match /meetingAudits/{meetingAuditId} {
-        allow get, list: if isOwner(userId) || isQA();
+        allow get, list: if isOwner(userId) || isQA() || isAdmin();
         allow create: if isOwner(userId) && request.resource.data.userId == userId;
-        allow update: if isOwner(userId) || isQA();
-        allow delete: if isOwner(userId);
+        allow update: if isOwner(userId) || isQA() || isAdmin();
+        allow delete: if isOwner(userId) || isAdmin();
       }
     }
 
-    // Allow collectionGroup queries for QA teams
+    // Allow collectionGroup queries for QA and Admin teams
     match /{path=**}/emailAudits/{auditId} {
-      allow get, list: if isQA();
+      allow get, list: if isQA() || isAdmin();
     }
     match /{path=**}/meetingAudits/{auditId} {
-      allow get, list: if isQA();
+      allow get, list: if isQA() || isAdmin();
     }
 
   }

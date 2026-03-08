@@ -18,8 +18,8 @@
         },
         "role": {
           "type": "string",
-          "description": "The role assigned to the user (e.g., 'user', 'qa').",
-          "enum": ["user", "qa"]
+          "description": "The role assigned to the user (e.g., 'user', 'qa', 'admin').",
+          "enum": ["user", "qa", "admin"]
         },
         "createdAt": {
           "type": "string",
