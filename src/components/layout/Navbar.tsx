@@ -1,10 +1,11 @@
+
 "use client";
 
 import Link from "next/link";
 import { useUser, useAuth } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { Button } from "@/components/ui/button";
-import { Mail, History, LogOut, LayoutDashboard } from "lucide-react";
+import { Mail, History, LogOut, LayoutDashboard, Video } from "lucide-react";
 
 export function Navbar() {
   const { user } = useUser();
@@ -24,6 +25,12 @@ export function Navbar() {
               <Button variant="ghost" className="flex items-center gap-2">
                 <LayoutDashboard className="h-4 w-4" />
                 <span>Email Auditor</span>
+              </Button>
+            </Link>
+            <Link href="/meetings">
+              <Button variant="ghost" className="flex items-center gap-2">
+                <Video className="h-4 w-4" />
+                <span>Meetings</span>
               </Button>
             </Link>
             <Link href="/history">
