@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -25,10 +26,15 @@ export function EmailInput({ onResult }: { onResult: (res: any) => void }) {
       const result = await emailQualityScoring({ emailText });
       
       if (user) {
-        await addDoc(collection(firestore, "users", user.uid, "emailAudits"), {
+        addDoc(collection(firestore, "users", user.uid, "emailAudits"), {
           userId: user.uid,
           emailText: emailText,
           scores: result.scores,
+          spamRisk: {
+            isSpam: result.spam_risk.is_spam,
+            riskLevel: result.spam_risk.risk_level,
+            reasons: result.spam_risk.reasons
+          },
           issuesDetected: result.issues_detected,
           suggestions: result.suggestions,
           improvedEmail: result.improved_email,
@@ -39,7 +45,7 @@ export function EmailInput({ onResult }: { onResult: (res: any) => void }) {
       onResult(result);
       toast({
         title: "Audit Complete",
-        description: "Your email draft has been successfully audited.",
+        description: "Your email draft has been successfully audited for quality and risks.",
       });
     } catch (error) {
       toast({

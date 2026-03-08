@@ -62,6 +62,14 @@
             "structure": { "type": "number" }
           }
         },
+        "spamRisk": {
+          "type": "object",
+          "properties": {
+            "isSpam": { "type": "boolean" },
+            "riskLevel": { "type": "string", "enum": ["low", "medium", "high"] },
+            "reasons": { "type": "array", "items": { "type": "string" } }
+          }
+        },
         "issuesDetected": {
           "type": "array",
           "items": { "type": "string" }

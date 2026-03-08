@@ -1,6 +1,7 @@
+
 'use server';
 /**
- * @fileOverview An AI agent that analyzes the quality of an email draft.
+ * @fileOverview An AI agent that analyzes the quality and security risks of an email draft.
  *
  * - emailQualityScoring - A function that handles the email quality analysis process.
  * - EmailQualityScoringInput - The input type for the emailQualityScoring function.
@@ -50,6 +51,11 @@ const EmailQualityScoringOutputSchema = z.object({
       .max(10)
       .describe('Score for including greeting, body, and closing (0-10).'),
   }),
+  spam_risk: z.object({
+    is_spam: z.boolean().describe('Whether the email exhibits spam-like characteristics.'),
+    risk_level: z.enum(['low', 'medium', 'high']).describe('The security risk level of the email content.'),
+    reasons: z.array(z.string()).describe('Specific reasons for the spam or security risk classification.'),
+  }).describe('Analysis of spam markers and security risks.'),
   issues_detected: z
     .array(z.string())
     .describe('List of detected issues like filler phrases, passive voice, or aggressive language.'),
@@ -72,12 +78,11 @@ const emailQualityScoringPrompt = ai.definePrompt({
   name: 'emailQualityScoringPrompt',
   input: {schema: EmailQualityScoringInputSchema},
   output: {schema: EmailQualityScoringOutputSchema},
-  prompt: `You are an AI communication quality auditor.
+  prompt: `You are an AI communication quality and security auditor.
 
-Analyze the following email based on professional business communication standards.
+Analyze the following email based on professional business communication standards and security best practices.
 
-Score from 0-10:
-
+1. QUALITY SCORING (0-10):
 Clarity – message is easy to understand
 Professionalism – tone is respectful and business appropriate
 Grammar – spelling and grammar correctness
@@ -85,15 +90,23 @@ Tone – polite and constructive communication
 Conciseness – avoids unnecessary wording
 Structure – includes greeting, body, and closing
 
-Also detect:
+2. SPAM & RISK DETECTION:
+Check for:
+- Phishing indicators (urgent threats, suspicious requests for credentials)
+- Spam markers (excessive capitalization, "get rich quick" phrasing, suspicious formatting)
+- Sensitive data exposure (unprotected PII, account numbers, or passwords)
+- Suspicious links or deceptive calls to action
+
+3. CONTENT ANALYSIS:
+Detect:
 - filler phrases
 - passive voice
 - aggressive language
 - missing greeting or closing
 
 Return response strictly in JSON format including:
-
 scores
+spam_risk
 issues_detected
 suggestions
 improved_email

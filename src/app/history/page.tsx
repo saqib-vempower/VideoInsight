@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -7,7 +8,7 @@ import { collection, query, orderBy } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Calendar, ChevronRight, FileSearch, Mail, Video, Mic, Clock } from "lucide-react";
+import { Loader2, Calendar, ChevronRight, FileSearch, Mail, Video, Mic, Clock, ShieldAlert, ShieldCheck, Shield } from "lucide-react";
 import { format } from "date-fns";
 import { ResultsDisplay } from "@/components/dashboard/ResultsDisplay";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
@@ -121,7 +122,17 @@ export default function HistoryPage() {
                     }
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-3">
+                  {audit.type === 'email' && audit.spamRisk && (
+                    <div className={`flex items-center gap-2 text-xs px-2 py-1 rounded border ${
+                      audit.spamRisk.riskLevel === 'high' ? 'bg-red-50 text-red-600 border-red-100' :
+                      audit.spamRisk.riskLevel === 'medium' ? 'bg-amber-50 text-amber-600 border-amber-100' :
+                      'bg-emerald-50 text-emerald-600 border-emerald-100'
+                    }`}>
+                      {audit.spamRisk.riskLevel === 'high' ? <ShieldAlert className="h-3 w-3" /> : audit.spamRisk.riskLevel === 'medium' ? <Shield className="h-3 w-3" /> : <ShieldCheck className="h-3 w-3" />}
+                      <span className="font-semibold uppercase">{audit.spamRisk.riskLevel} Risk</span>
+                    </div>
+                  )}
                   <Button 
                     variant="ghost" 
                     className={`w-full justify-between ${audit.type === 'email' ? 'group-hover:bg-primary/10 group-hover:text-primary' : 'group-hover:bg-accent/10 group-hover:text-accent-foreground'}`}
@@ -168,6 +179,11 @@ export default function HistoryPage() {
                   </div>
                   <ResultsDisplay result={{
                     scores: selectedAudit.scores,
+                    spam_risk: selectedAudit.spamRisk ? {
+                      is_spam: selectedAudit.spamRisk.isSpam,
+                      risk_level: selectedAudit.spamRisk.riskLevel,
+                      reasons: selectedAudit.spamRisk.reasons
+                    } : { is_spam: false, risk_level: 'low', reasons: [] },
                     issues_detected: selectedAudit.issuesDetected,
                     suggestions: selectedAudit.suggestions,
                     improved_email: selectedAudit.improvedEmail
