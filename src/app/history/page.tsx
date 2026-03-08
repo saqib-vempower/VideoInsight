@@ -1,23 +1,26 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { useUser, useFirestore, useMemoFirebase, useCollection } from "@/firebase";
 import { collection, query, orderBy } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Calendar, ChevronRight, FileSearch } from "lucide-react";
+import { Loader2, Calendar, ChevronRight, FileSearch, Mail, Video, Mic, Clock } from "lucide-react";
 import { format } from "date-fns";
 import { ResultsDisplay } from "@/components/dashboard/ResultsDisplay";
+import { MeetingResults } from "@/components/meetings/MeetingResults";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function HistoryPage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const [selectedAudit, setSelectedAudit] = useState<any>(null);
 
-  const auditsQuery = useMemoFirebase(() => {
+  // Email Audits Query
+  const emailAuditsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
       collection(firestore, "users", user.uid, "emailAudits"),
@@ -25,66 +28,106 @@ export default function HistoryPage() {
     );
   }, [firestore, user]);
 
-  const { data: audits, isLoading: auditsLoading } = useCollection(auditsQuery);
+  // Meeting Audits Query
+  const meetingAuditsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(
+      collection(firestore, "users", user.uid, "meetingAudits"),
+      orderBy("createdAt", "desc")
+    );
+  }, [firestore, user]);
+
+  const { data: emailAudits, isLoading: emailsLoading } = useCollection(emailAuditsQuery);
+  const { data: meetingAudits, isLoading: meetingsLoading } = useCollection(meetingAuditsQuery);
 
   if (isUserLoading) return null;
 
-  const getOverallScore = (scores: any) => {
-    return Math.round(Object.values(scores).reduce((a: any, b: any) => a + b, 0) / 6 * 10) / 10;
+  // Combine and sort audits by date
+  const allAudits = [
+    ...(emailAudits || []).map(a => ({ ...a, type: 'email' })),
+    ...(meetingAudits || []).map(a => ({ ...a, type: 'meeting' }))
+  ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  const getOverallScore = (audit: any) => {
+    const scores = Object.values(audit.scores) as number[];
+    return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length * 10) / 10;
   };
+
+  const isLoading = emailsLoading || meetingsLoading;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
       <main className="flex-1 container mx-auto px-6 py-8 space-y-8">
-        <header className="flex justify-between items-center">
+        <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="space-y-2">
             <h1 className="text-3xl font-headline font-bold text-primary">Audit History</h1>
-            <p className="text-muted-foreground">View your previously audited email reports.</p>
+            <p className="text-muted-foreground">Review your past email and meeting intelligence reports.</p>
           </div>
         </header>
 
-        {auditsLoading ? (
+        {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-4">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
-            <p>Loading history...</p>
+            <p className="text-muted-foreground font-medium">Retrieving your insights...</p>
           </div>
-        ) : !audits || audits.length === 0 ? (
-          <Card className="p-20 text-center">
+        ) : allAudits.length === 0 ? (
+          <Card className="p-20 text-center border-dashed">
             <div className="flex flex-col items-center gap-4">
               <div className="p-4 bg-muted rounded-full">
                 <FileSearch className="h-12 w-12 text-muted-foreground" />
               </div>
-              <h3 className="text-xl font-bold">No Audits Found</h3>
-              <p className="text-muted-foreground">You haven't audited any email drafts yet.</p>
-              <Button onClick={() => window.location.href='/dashboard'}>Go to Auditor</Button>
+              <h3 className="text-xl font-bold">Your history is empty</h3>
+              <p className="text-muted-foreground max-w-sm">Start your first audit to see detailed communication analytics and AI-powered suggestions here.</p>
+              <div className="flex gap-4">
+                <Button onClick={() => window.location.href='/dashboard'}>Audit Email</Button>
+                <Button variant="outline" onClick={() => window.location.href='/meetings'}>Audit Meeting</Button>
+              </div>
             </div>
           </Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {audits.map((audit) => (
-              <Card key={audit.id} className="hover:shadow-md transition-shadow group">
+            {allAudits.map((audit) => (
+              <Card key={audit.id} className="hover:shadow-md transition-shadow group relative overflow-hidden">
+                <div className={`absolute top-0 left-0 w-1 h-full ${audit.type === 'email' ? 'bg-primary' : 'bg-accent'}`} />
                 <CardHeader className="pb-2">
                   <div className="flex justify-between items-start">
-                    <Badge variant="outline" className="flex items-center gap-1">
-                      <Calendar className="h-3 w-3" />
-                      {audit.createdAt ? format(new Date(audit.createdAt), 'MMM d, yyyy') : 'Recently'}
-                    </Badge>
-                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <span className="font-bold text-primary">{getOverallScore(audit.scores)}</span>
+                    <div className="flex flex-col gap-2">
+                      <Badge variant="outline" className="flex items-center gap-1 w-fit">
+                        <Calendar className="h-3 w-3" />
+                        {audit.createdAt ? format(new Date(audit.createdAt), 'MMM d, yyyy') : 'Recently'}
+                      </Badge>
+                      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                        {audit.type === 'email' ? (
+                          <><Mail className="h-3 w-3" /> Email Audit</>
+                        ) : (
+                          <>
+                            {audit.mediaType === 'video' ? <Video className="h-3 w-3" /> : <Mic className="h-3 w-3" />}
+                            Meeting Audit
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    <div className={`h-12 w-12 rounded-full flex flex-col items-center justify-center border-2 ${audit.type === 'email' ? 'border-primary/20 bg-primary/5' : 'border-accent/20 bg-accent/5'}`}>
+                      <span className={`text-lg font-bold ${audit.type === 'email' ? 'text-primary' : 'text-accent-foreground'}`}>
+                        {getOverallScore(audit)}
+                      </span>
                     </div>
                   </div>
-                  <CardTitle className="text-base font-headline line-clamp-2 mt-2">
-                    {audit.emailText.substring(0, 100)}...
+                  <CardTitle className="text-base font-headline line-clamp-2 mt-4 min-h-[3rem]">
+                    {audit.type === 'email' 
+                      ? (audit.emailText.length > 80 ? `${audit.emailText.substring(0, 80)}...` : audit.emailText)
+                      : audit.summary.length > 80 ? `${audit.summary.substring(0, 80)}...` : audit.summary
+                    }
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <Button 
                     variant="ghost" 
-                    className="w-full justify-between group-hover:bg-primary/5 group-hover:text-primary"
+                    className={`w-full justify-between ${audit.type === 'email' ? 'group-hover:bg-primary/10 group-hover:text-primary' : 'group-hover:bg-accent/10 group-hover:text-accent-foreground'}`}
                     onClick={() => setSelectedAudit(audit)}
                   >
-                    View Insights
+                    View Report
                     <ChevronRight className="h-4 w-4" />
                   </Button>
                 </CardContent>
@@ -95,22 +138,50 @@ export default function HistoryPage() {
       </main>
 
       <Dialog open={!!selectedAudit} onOpenChange={() => setSelectedAudit(null)}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-headline">Audit Insights Report</DialogTitle>
-          </DialogHeader>
-          {selectedAudit && (
-            <div className="space-y-6">
-              <div className="bg-muted/50 p-4 rounded-lg border">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Original Email</h4>
-                <p className="text-sm whitespace-pre-wrap italic">{selectedAudit.emailText}</p>
+            <div className="flex items-center gap-3 mb-2">
+              <div className={`p-2 rounded-lg ${selectedAudit?.type === 'email' ? 'bg-primary/10 text-primary' : 'bg-accent/10 text-accent-foreground'}`}>
+                {selectedAudit?.type === 'email' ? <Mail className="h-5 w-5" /> : (selectedAudit?.mediaType === 'video' ? <Video className="h-5 w-5" /> : <Mic className="h-5 w-5" />)}
               </div>
-              <ResultsDisplay result={{
-                scores: selectedAudit.scores,
-                issues_detected: selectedAudit.issuesDetected,
-                suggestions: selectedAudit.suggestions,
-                improved_email: selectedAudit.improvedEmail
-              }} />
+              <div>
+                <DialogTitle className="text-2xl font-headline">
+                  {selectedAudit?.type === 'email' ? 'Email Quality Report' : 'Meeting Intelligence Report'}
+                </DialogTitle>
+                <div className="text-sm text-muted-foreground flex items-center gap-2">
+                  <Clock className="h-3 w-3" />
+                  {selectedAudit?.createdAt && format(new Date(selectedAudit.createdAt), 'MMMM d, yyyy @ h:mm a')}
+                </div>
+              </div>
+            </div>
+          </DialogHeader>
+          
+          {selectedAudit && (
+            <div className="mt-6">
+              {selectedAudit.type === 'email' ? (
+                <div className="space-y-6">
+                  <div className="bg-muted/30 p-4 rounded-lg border border-border/50">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-2">
+                      <FileSearch className="h-3 w-3" /> Original Draft
+                    </h4>
+                    <p className="text-sm whitespace-pre-wrap leading-relaxed">{selectedAudit.emailText}</p>
+                  </div>
+                  <ResultsDisplay result={{
+                    scores: selectedAudit.scores,
+                    issues_detected: selectedAudit.issuesDetected,
+                    suggestions: selectedAudit.suggestions,
+                    improved_email: selectedAudit.improvedEmail
+                  }} />
+                </div>
+              ) : (
+                <MeetingResults result={{
+                  scores: selectedAudit.scores,
+                  issues_detected: selectedAudit.issuesDetected,
+                  behavioral_insights: selectedAudit.behavioralInsights,
+                  summary: selectedAudit.summary,
+                  action_items: selectedAudit.actionItems
+                }} />
+              )}
             </div>
           )}
         </DialogContent>
