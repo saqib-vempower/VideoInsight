@@ -9,15 +9,15 @@ import { Lightbulb, Info, FileText, CheckCircle } from "lucide-react";
 interface Result {
   scores: {
     clarity: number;
-    productivity: number;
-    participation: number;
-    actionability: number;
+    professionalism: number;
+    grammar: number;
     tone: number;
+    conciseness: number;
     structure: number;
   };
   issues_detected: string[];
   suggestions: string[];
-  improved_summary: string;
+  improved_email: string;
 }
 
 export function ResultsDisplay({ result }: { result: Result }) {
@@ -31,14 +31,14 @@ export function ResultsDisplay({ result }: { result: Result }) {
         <div className="flex-1 space-y-6">
           <Card className="bg-primary/5 border-primary/20">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-lg font-headline">Overall Productivity Score</CardTitle>
+              <CardTitle className="text-lg font-headline">Overall Quality Score</CardTitle>
               <div className="h-16 w-16 rounded-full border-4 border-primary flex items-center justify-center bg-card shadow-sm">
                 <span className="text-2xl font-bold text-primary">{overallScore}</span>
               </div>
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">
-                Based on key collaboration and meeting efficiency metrics.
+                Based on key communication and professional standards.
               </p>
             </CardContent>
           </Card>
@@ -63,7 +63,7 @@ export function ResultsDisplay({ result }: { result: Result }) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Lightbulb className="h-5 w-5 text-amber-500" />
-                Meeting Insights
+                Email Insights
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -95,12 +95,12 @@ export function ResultsDisplay({ result }: { result: Result }) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <FileText className="h-5 w-5 text-accent" />
-                AI Meeting Summary & Action Items
+                AI Improved Email Rewrite
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="bg-card p-4 rounded-md border text-sm whitespace-pre-wrap leading-relaxed min-h-[200px]">
-                {result.improved_summary}
+                {result.improved_email}
               </div>
             </CardContent>
           </Card>

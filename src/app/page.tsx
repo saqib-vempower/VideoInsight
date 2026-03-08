@@ -4,7 +4,7 @@ import { useUser } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { AuthForm } from "@/components/auth/AuthForm";
-import { Sparkles, CheckCircle, Shield, Zap, Target, Users } from "lucide-react";
+import { Sparkles, CheckCircle, Shield, Zap, Mail, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function Home() {
@@ -27,8 +27,8 @@ export default function Home() {
     <div className="min-h-screen bg-gradient-to-br from-background to-secondary/30">
       <header className="p-6 flex items-center justify-between container mx-auto">
         <div className="flex items-center gap-2">
-          <Target className="text-primary h-8 w-8" />
-          <span className="font-headline font-bold text-2xl tracking-tight text-primary">MeetingInsight</span>
+          <Mail className="text-primary h-8 w-8" />
+          <span className="font-headline font-bold text-2xl tracking-tight text-primary">InboxInsight</span>
         </div>
         <div className="flex gap-4 items-center">
           <Button variant="ghost" className="hidden md:flex" onClick={scrollToAuth}>
@@ -44,20 +44,20 @@ export default function Home() {
         <div className="flex-1 space-y-8 max-w-2xl">
           <div className="space-y-4">
             <h1 className="text-5xl font-extrabold font-headline leading-tight tracking-tight text-primary">
-              Turn Meetings into <span className="text-accent-foreground underline decoration-accent">Action</span>, Powered by AI.
+              Write Better <span className="text-accent-foreground underline decoration-accent">Emails</span>, Powered by AI.
             </h1>
             <p className="text-xl text-muted-foreground leading-relaxed">
-              Analyze your meeting transcripts for productivity, action items, and collaboration quality. 
-              Get instant summaries, insights, and performance scores.
+              Audit your email drafts for clarity, professionalism, and tone. 
+              Get instant scores, detected issues, and AI-powered rewrites.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[
-              { icon: Zap, text: "Instant Productivity Scoring" },
-              { icon: CheckCircle, text: "Action Item Extraction" },
-              { icon: Users, text: "Participation Analysis" },
-              { icon: Sparkles, text: "AI-Powered Summaries" },
+              { icon: Zap, text: "Instant Quality Scoring" },
+              { icon: CheckCircle, text: "Grammar & Tone Audit" },
+              { icon: MessageSquare, text: "Clarity Improvements" },
+              { icon: Sparkles, text: "AI-Powered Rewrites" },
             ].map((feature, i) => (
               <div key={i} className="flex items-center gap-3 bg-card p-4 rounded-lg shadow-sm">
                 <feature.icon className="h-6 w-6 text-primary" />
@@ -76,10 +76,10 @@ export default function Home() {
         <div className="container mx-auto px-6">
           <div className="flex flex-col md:flex-row justify-between items-center gap-6">
             <div className="flex items-center gap-2">
-              <Target className="text-primary h-6 w-6" />
-              <span className="font-headline font-bold text-xl tracking-tight text-primary">MeetingInsight</span>
+              <Mail className="text-primary h-6 w-6" />
+              <span className="font-headline font-bold text-xl tracking-tight text-primary">InboxInsight</span>
             </div>
-            <p>&copy; {new Date().getFullYear()} MeetingInsight. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} InboxInsight. All rights reserved.</p>
           </div>
         </div>
       </footer>
