@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { Mail } from "lucide-react";
 
 export function AuthForm() {
   const [email, setEmail] = useState("");
@@ -68,8 +69,11 @@ export function AuthForm() {
   };
 
   return (
-    <Card className="w-full max-w-md mx-auto shadow-xl border-t-4 border-t-primary overflow-hidden">
-      <CardHeader className="space-y-1 bg-muted/30 pb-8">
+    <Card className="w-full max-w-md mx-auto shadow-2xl border-t-4 border-t-primary overflow-hidden">
+      <CardHeader className="space-y-1 bg-muted/30 pb-8 relative overflow-hidden">
+        <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
+          <Mail className="h-24 w-24 rotate-12" />
+        </div>
         <CardTitle className="text-2xl font-headline text-center font-bold">Welcome to InboxInsight</CardTitle>
         <CardDescription className="text-center">
           Professional email auditing powered by AI
@@ -77,9 +81,9 @@ export function AuthForm() {
       </CardHeader>
       <CardContent className="pt-6">
         <Tabs defaultValue="login" className="grid w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-8">
-            <TabsTrigger value="login">Login</TabsTrigger>
-            <TabsTrigger value="signup">Sign Up</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-2 mb-8 bg-muted/50 p-1">
+            <TabsTrigger value="login" className="data-[state=active]:shadow-md">Login</TabsTrigger>
+            <TabsTrigger value="signup" className="data-[state=active]:shadow-md">Sign Up</TabsTrigger>
           </TabsList>
           
           <TabsContent value="login" className="space-y-4 animate-in fade-in zoom-in-95 duration-300">
@@ -93,6 +97,7 @@ export function AuthForm() {
                   value={email} 
                   onChange={(e) => setEmail(e.target.value)} 
                   required 
+                  className="focus:ring-primary"
                 />
               </div>
               <div className="space-y-2">
@@ -103,9 +108,10 @@ export function AuthForm() {
                   value={password} 
                   onChange={(e) => setPassword(e.target.value)} 
                   required 
+                  className="focus:ring-primary"
                 />
               </div>
-              <Button type="submit" className="w-full h-11" disabled={loading}>
+              <Button type="submit" className="w-full h-11 transition-all hover:scale-[1.02] active:scale-[0.98]" disabled={loading}>
                 {loading ? "Signing In..." : "Sign In"}
               </Button>
             </form>
@@ -122,6 +128,7 @@ export function AuthForm() {
                   value={email} 
                   onChange={(e) => setEmail(e.target.value)} 
                   required 
+                  className="focus:ring-primary"
                 />
               </div>
               <div className="space-y-2">
@@ -132,9 +139,10 @@ export function AuthForm() {
                   value={password} 
                   onChange={(e) => setPassword(e.target.value)} 
                   required 
+                  className="focus:ring-primary"
                 />
               </div>
-              <Button type="submit" className="w-full h-11" disabled={loading}>
+              <Button type="submit" className="w-full h-11 transition-all hover:scale-[1.02] active:scale-[0.98]" disabled={loading}>
                 {loading ? "Creating Account..." : "Create Account"}
               </Button>
             </form>
