@@ -14,14 +14,18 @@ service cloud.firestore {
     }
 
     // Safely check if the current user has the QA role
+    // BREAKS RECURSION: This function depends on being able to read the user's document.
     function isQA() {
       return isSignedIn() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'qa';
     }
 
     // Safely check if the current user has the Admin role
+    // BREAKS RECURSION: This function depends on being able to read the user's document.
     function isAdmin() {
       return isSignedIn() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
@@ -33,7 +37,10 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if isOwner(userId) || isQA() || isAdmin();
+      // CRITICAL: We allow any signed-in user to 'get' a profile.
+      // This is necessary to break the recursion where isQA() or isAdmin() 
+      // calls get() on a user document, which would otherwise re-trigger the role check.
+      allow get: if isSignedIn();
       allow list: if isQA() || isAdmin();
       allow create: if isOwner(userId);
       allow update: if isOwner(userId) || isAdmin();

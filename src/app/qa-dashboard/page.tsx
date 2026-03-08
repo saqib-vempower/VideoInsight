@@ -42,16 +42,16 @@ export default function QADashboardPage() {
   const { data: profile, isLoading: isProfileLoading } = useDoc(userProfileRef);
 
   // Queries for all audits across the organization
-  // Only create the query if the user is authenticated and verified as a QA
+  // Only create the query if the user is authenticated, verified as a QA, and the profile has been fully loaded.
   const emailAuditsQuery = useMemoFirebase(() => {
-    if (!firestore || profile?.role !== 'qa') return null;
+    if (!firestore || isProfileLoading || !profile || profile.role !== 'qa') return null;
     return query(collectionGroup(firestore, "emailAudits"), orderBy("createdAt", "desc"), limit(100));
-  }, [firestore, profile?.role]);
+  }, [firestore, profile, isProfileLoading]);
 
   const meetingAuditsQuery = useMemoFirebase(() => {
-    if (!firestore || profile?.role !== 'qa') return null;
+    if (!firestore || isProfileLoading || !profile || profile.role !== 'qa') return null;
     return query(collectionGroup(firestore, "meetingAudits"), orderBy("createdAt", "desc"), limit(100));
-  }, [firestore, profile?.role]);
+  }, [firestore, profile, isProfileLoading]);
 
   const { data: emails, isLoading: emailsLoading } = useCollection(emailAuditsQuery);
   const { data: meetings, isLoading: meetingsLoading } = useCollection(meetingAuditsQuery);
@@ -92,6 +92,7 @@ export default function QADashboardPage() {
 
   const getOverallScore = (audit: any) => {
     const scores = Object.values(audit.scores) as number[];
+    if (scores.length === 0) return 0;
     return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length * 10) / 10;
   };
 
@@ -123,7 +124,7 @@ export default function QADashboardPage() {
                 <div className="flex justify-between items-start">
                   <div className="space-y-1">
                     <Badge variant="secondary" className="text-[10px] uppercase font-bold tracking-tighter">
-                      Agent: {audit.userId.substring(0, 8)}...
+                      Agent: {audit.userId?.substring(0, 8) || 'Unknown'}...
                     </Badge>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       {audit.type === 'email' ? <Mail className="h-3 w-3" /> : <Video className="h-3 w-3" />}
@@ -139,7 +140,7 @@ export default function QADashboardPage() {
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <div className="flex items-center gap-1">
                     <Calendar className="h-3 w-3" />
-                    {format(new Date(audit.createdAt), 'MMM d, yyyy')}
+                    {audit.createdAt ? format(new Date(audit.createdAt), 'MMM d, yyyy') : 'Recent'}
                   </div>
                   {audit.qaFeedback ? (
                     <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-100 bg-emerald-50">
@@ -170,7 +171,7 @@ export default function QADashboardPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-2xl font-headline">
               <MessageCircle className="h-6 w-6 text-primary" />
-              Quality Review: Agent {selectedAudit?.userId.substring(0, 8)}...
+              Quality Review: Agent {selectedAudit?.userId?.substring(0, 8) || 'Unknown'}...
             </DialogTitle>
           </DialogHeader>
           
