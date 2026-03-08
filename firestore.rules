@@ -14,37 +14,31 @@ service cloud.firestore {
     }
 
     // Safely check if the current user has the QA role
-    // BREAKS RECURSION: This function depends on being able to read the user's document.
+    // This calls get() which matches the /users/{userId} rule.
+    // It is critical that /users/{userId} get rules are NOT recursive.
     function isQA() {
       return isSignedIn() && 
-             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'qa';
     }
 
     // Safely check if the current user has the Admin role
-    // BREAKS RECURSION: This function depends on being able to read the user's document.
     function isAdmin() {
       return isSignedIn() && 
-             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
     // --- COLLECTION RULES ---
 
-    // Admin has full access to everything
-    match /{path=**} {
-      allow read, write: if isAdmin();
-    }
-
     match /users/{userId} {
-      // CRITICAL: We allow any signed-in user to 'get' a profile.
-      // This is necessary to break the recursion where isQA() or isAdmin() 
-      // calls get() on a user document, which would otherwise re-trigger the role check.
+      // BASE RULE: Any signed-in user can 'get' a profile document.
+      // This is the leaf of the recursion tree; it MUST NOT call isQA() or isAdmin().
       allow get: if isSignedIn();
-      allow list: if isQA() || isAdmin();
+      
+      // Management operations can use role checks
+      allow list: if isSignedIn() && (isAdmin() || isQA());
       allow create: if isOwner(userId);
       allow update: if isOwner(userId) || isAdmin();
-      allow delete: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
 
       match /emailAudits/{emailAuditId} {
         allow get, list: if isOwner(userId) || isQA() || isAdmin();
@@ -62,6 +56,7 @@ service cloud.firestore {
     }
 
     // Allow collectionGroup queries for QA and Admin teams
+    // Note: path=** in the match pattern is used for collection group scope
     match /{path=**}/emailAudits/{auditId} {
       allow get, list: if isQA() || isAdmin();
     }

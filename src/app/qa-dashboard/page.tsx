@@ -44,14 +44,14 @@ export default function QADashboardPage() {
   // Queries for all audits across the organization
   // Only create the query if the user is authenticated, verified as a QA, and the profile has been fully loaded.
   const emailAuditsQuery = useMemoFirebase(() => {
-    if (!firestore || isProfileLoading || !profile || profile.role !== 'qa') return null;
+    if (!firestore || !user || isProfileLoading || !profile || profile.role !== 'qa') return null;
     return query(collectionGroup(firestore, "emailAudits"), orderBy("createdAt", "desc"), limit(100));
-  }, [firestore, profile, isProfileLoading]);
+  }, [firestore, user, profile, isProfileLoading]);
 
   const meetingAuditsQuery = useMemoFirebase(() => {
-    if (!firestore || isProfileLoading || !profile || profile.role !== 'qa') return null;
+    if (!firestore || !user || isProfileLoading || !profile || profile.role !== 'qa') return null;
     return query(collectionGroup(firestore, "meetingAudits"), orderBy("createdAt", "desc"), limit(100));
-  }, [firestore, profile, isProfileLoading]);
+  }, [firestore, user, profile, isProfileLoading]);
 
   const { data: emails, isLoading: emailsLoading } = useCollection(emailAuditsQuery);
   const { data: meetings, isLoading: meetingsLoading } = useCollection(meetingAuditsQuery);
