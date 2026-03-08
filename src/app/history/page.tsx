@@ -2,9 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/Navbar";
-import { useAuth } from "@/lib/auth-context";
-import { db } from "@/lib/firebase";
-import { collection, query, where, orderBy, getDocs } from "firebase/firestore";
+import { useUser, useFirestore, useMemoFirebase, useCollection } from "@/firebase";
+import { collection, query, where, orderBy } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,39 +13,21 @@ import { ResultsDisplay } from "@/components/dashboard/ResultsDisplay";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export default function HistoryPage() {
-  const { user, loading: authLoading } = useAuth();
-  const [audits, setAudits] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
   const [selectedAudit, setSelectedAudit] = useState<any>(null);
 
-  useEffect(() => {
-    async function fetchAudits() {
-      if (!user) return;
-      try {
-        const q = query(
-          collection(db, "emailAudits"),
-          where("userId", "==", user.uid),
-          orderBy("createdAt", "desc")
-        );
-        const querySnapshot = await getDocs(q);
-        const fetchedAudits = querySnapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        }));
-        setAudits(fetchedAudits);
-      } catch (error) {
-        console.error("Error fetching audits:", error);
-      } finally {
-        setLoading(false);
-      }
-    }
+  const auditsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(
+      collection(firestore, "users", user.uid, "emailAudits"),
+      orderBy("createdAt", "desc")
+    );
+  }, [firestore, user]);
 
-    if (!authLoading) {
-      fetchAudits();
-    }
-  }, [user, authLoading]);
+  const { data: audits, isLoading: auditsLoading } = useCollection(auditsQuery);
 
-  if (authLoading) return null;
+  if (isUserLoading) return null;
 
   const getOverallScore = (scores: any) => {
     return Math.round(Object.values(scores).reduce((a: any, b: any) => a + b, 0) / 6 * 10) / 10;
@@ -63,12 +44,12 @@ export default function HistoryPage() {
           </div>
         </header>
 
-        {loading ? (
+        {auditsLoading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-4">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
             <p>Loading history...</p>
           </div>
-        ) : audits.length === 0 ? (
+        ) : !audits || audits.length === 0 ? (
           <Card className="p-20 text-center">
             <div className="flex flex-col items-center gap-4">
               <div className="p-4 bg-muted rounded-full">
@@ -87,7 +68,7 @@ export default function HistoryPage() {
                   <div className="flex justify-between items-start">
                     <Badge variant="outline" className="flex items-center gap-1">
                       <Calendar className="h-3 w-3" />
-                      {format(new Date(audit.createdAt), 'MMM d, yyyy')}
+                      {audit.createdAt ? format(new Date(audit.createdAt), 'MMM d, yyyy') : 'Recently'}
                     </Badge>
                     <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
                       <span className="font-bold text-primary">{getOverallScore(audit.scores)}</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuth } from "@/lib/auth-context";
+import { useUser } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { AuthForm } from "@/components/auth/AuthForm";
@@ -8,20 +8,20 @@ import { Sparkles, CheckCircle, Shield, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function Home() {
-  const { user, loading } = useAuth();
+  const { user, isUserLoading } = useUser();
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && user) {
+    if (!isUserLoading && user) {
       router.push("/dashboard");
     }
-  }, [user, loading, router]);
+  }, [user, isUserLoading, router]);
 
   const scrollToAuth = () => {
     document.getElementById('auth-section')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  if (loading) return null;
+  if (isUserLoading) return null;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-secondary/30">

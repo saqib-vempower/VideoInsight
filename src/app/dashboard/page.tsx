@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { EmailInput } from "@/components/dashboard/EmailInput";
 import { ResultsDisplay } from "@/components/dashboard/ResultsDisplay";
-import { useAuth } from "@/lib/auth-context";
+import { useUser } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -12,16 +12,16 @@ import { Plus } from "lucide-react";
 
 export default function DashboardPage() {
   const [result, setResult] = useState(null);
-  const { user, loading } = useAuth();
+  const { user, isUserLoading } = useUser();
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && !user) {
+    if (!isUserLoading && !user) {
       router.push("/");
     }
-  }, [user, loading, router]);
+  }, [user, isUserLoading, router]);
 
-  if (loading || !user) return null;
+  if (isUserLoading || !user) return null;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">

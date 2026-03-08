@@ -6,26 +6,26 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Send, Loader2 } from "lucide-react";
 import { aiEmailSuggestions } from "@/ai/flows/ai-email-suggestions-flow";
-import { db } from "@/lib/firebase";
+import { useFirestore, useUser } from "@/firebase";
 import { collection, addDoc } from "firebase/firestore";
-import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
 
 export function EmailInput({ onResult }: { onResult: (res: any) => void }) {
   const [emailText, setEmailText] = useState("");
   const [loading, setLoading] = useState(false);
-  const { user } = useAuth();
+  const { user } = useUser();
+  const firestore = useFirestore();
   const { toast } = useToast();
 
   const handleAnalyze = async () => {
-    if (!emailText.trim()) return;
+    if (!emailText.trim() || !firestore) return;
     setLoading(true);
 
     try {
       const result = await aiEmailSuggestions({ emailText });
       
       if (user) {
-        await addDoc(collection(db, "emailAudits"), {
+        await addDoc(collection(firestore, "users", user.uid, "emailAudits"), {
           userId: user.uid,
           emailText,
           scores: result.scores,

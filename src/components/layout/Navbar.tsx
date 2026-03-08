@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useAuth } from "@/lib/auth-context";
-import { auth } from "@/lib/firebase";
+import { useUser, useAuth } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { Button } from "@/components/ui/button";
 import { Sparkles, History, LogOut, LayoutDashboard } from "lucide-react";
 
 export function Navbar() {
-  const { user } = useAuth();
+  const { user } = useUser();
+  const auth = useAuth();
 
   return (
     <nav className="border-b bg-card px-6 py-3 flex items-center justify-between sticky top-0 z-50">
@@ -32,7 +32,12 @@ export function Navbar() {
                 <span>History</span>
               </Button>
             </Link>
-            <Button variant="outline" size="sm" onClick={() => signOut(auth)} className="flex items-center gap-2">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => signOut(auth)} 
+              className="flex items-center gap-2"
+            >
               <LogOut className="h-4 w-4" />
               <span>Sign Out</span>
             </Button>

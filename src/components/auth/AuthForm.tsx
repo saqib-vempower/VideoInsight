@@ -1,8 +1,7 @@
-
 "use client";
 
 import { useState } from "react";
-import { auth, db } from "@/lib/firebase";
+import { useAuth, useFirestore } from "@/firebase";
 import { 
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword 
@@ -20,9 +19,11 @@ export function AuthForm() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
+  const auth = useAuth();
+  const firestore = useFirestore();
 
   const handleAuth = async (mode: 'login' | 'signup') => {
-    if (!email || !password) return;
+    if (!email || !password || !auth || !firestore) return;
     setLoading(true);
 
     try {
@@ -31,8 +32,7 @@ export function AuthForm() {
       } else {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
-        // Ensure all required fields from backend.json are included
-        await setDoc(doc(db, "users", user.uid), {
+        await setDoc(doc(firestore, "users", user.uid), {
           id: user.uid,
           email: user.email,
           role: "user",
@@ -63,7 +63,7 @@ export function AuthForm() {
         </CardDescription>
       </CardHeader>
       <CardContent className="pt-6">
-        <Tabs defaultValue="login" className="w-full">
+        <Tabs defaultValue="login" className="grid w-full">
           <TabsList className="grid w-full grid-cols-2 mb-8">
             <TabsTrigger value="login">Login</TabsTrigger>
             <TabsTrigger value="signup">Sign Up</TabsTrigger>
