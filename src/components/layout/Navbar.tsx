@@ -1,14 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useUser, useAuth } from "@/firebase";
+import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { Button } from "@/components/ui/button";
-import { Mail, History, LogOut, LayoutDashboard, Video } from "lucide-react";
+import { Mail, History, LogOut, LayoutDashboard, Video, BarChart3, ShieldCheck } from "lucide-react";
+import { doc } from "firebase/firestore";
 
 export function Navbar() {
   const { user } = useUser();
   const auth = useAuth();
+  const firestore = useFirestore();
+
+  const userRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, "users", user.uid);
+  }, [firestore, user]);
+
+  const { data: userData } = useDoc(userRef);
+  const isQA = userData?.role === 'qa';
 
   return (
     <nav className="border-b bg-card px-6 py-3 flex items-center justify-between sticky top-0 z-50 shadow-sm animate-in fade-in slide-in-from-top duration-500">
@@ -17,35 +27,46 @@ export function Navbar() {
         <span className="font-headline font-bold text-xl tracking-tight text-primary transition-colors group-hover:text-primary/80">InboxInsight</span>
       </Link>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 md:gap-4">
         {user ? (
           <>
-            <Link href="/dashboard">
-              <Button variant="ghost" className="flex items-center gap-2 hover:bg-primary/10 hover:text-primary transition-all">
-                <LayoutDashboard className="h-4 w-4" />
-                <span>Email Auditor</span>
-              </Button>
-            </Link>
-            <Link href="/meetings">
-              <Button variant="ghost" className="flex items-center gap-2 hover:bg-primary/10 hover:text-primary transition-all">
-                <Video className="h-4 w-4" />
-                <span>Meetings</span>
-              </Button>
-            </Link>
-            <Link href="/history">
-              <Button variant="ghost" className="flex items-center gap-2 hover:bg-primary/10 hover:text-primary transition-all">
-                <History className="h-4 w-4" />
-                <span>History</span>
-              </Button>
-            </Link>
+            <div className="hidden lg:flex items-center gap-1">
+              <Link href="/dashboard">
+                <Button variant="ghost" size="sm" className="flex items-center gap-2 hover:bg-primary/10 hover:text-primary transition-all">
+                  <LayoutDashboard className="h-4 w-4" />
+                  <span>Email Auditor</span>
+                </Button>
+              </Link>
+              <Link href="/meetings">
+                <Button variant="ghost" size="sm" className="flex items-center gap-2 hover:bg-primary/10 hover:text-primary transition-all">
+                  <Video className="h-4 w-4" />
+                  <span>Meetings</span>
+                </Button>
+              </Link>
+              <Link href="/history">
+                <Button variant="ghost" size="sm" className="flex items-center gap-2 hover:bg-primary/10 hover:text-primary transition-all">
+                  <History className="h-4 w-4" />
+                  <span>History</span>
+                </Button>
+              </Link>
+              {isQA && (
+                <Link href="/qa-dashboard">
+                  <Button variant="ghost" size="sm" className="flex items-center gap-2 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 transition-all font-semibold">
+                    <BarChart3 className="h-4 w-4" />
+                    <span>QA Dashboard</span>
+                  </Button>
+                </Link>
+              )}
+            </div>
+
             <Button 
               variant="outline" 
               size="sm" 
               onClick={() => signOut(auth)} 
-              className="flex items-center gap-2 border-primary/20 hover:bg-destructive hover:text-destructive-foreground hover:border-destructive transition-all"
+              className="flex items-center gap-2 border-primary/20 hover:bg-destructive hover:text-destructive-foreground hover:border-destructive transition-all ml-2"
             >
               <LogOut className="h-4 w-4" />
-              <span>Sign Out</span>
+              <span className="hidden sm:inline">Sign Out</span>
             </Button>
           </>
         ) : (

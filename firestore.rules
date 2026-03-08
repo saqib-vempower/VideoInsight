@@ -3,8 +3,7 @@
  *
  * Core Philosophy: 
  * This ruleset implements a strict user-ownership model using a hierarchical data structure. 
- * Access control is primarily enforced through path-based authorization, ensuring that users 
- * can only interact with data nested under their own unique Firebase Authentication UID.
+ * It also supports a "QA" role that allows organizational-wide oversight for quality tracking.
  */
 
 rules_version = '2';
@@ -13,57 +12,51 @@ service cloud.firestore {
 
     // --- GLOBAL HELPER FUNCTIONS ---
 
-    /**
-     * @description Checks if the request is made by a signed-in user.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * @description Checks if the authenticated user's UID matches the provided userId.
-     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
     /**
-     * @description Checks if the authenticated user owns the existing document.
+     * @description Checks if the authenticated user has the 'qa' role.
      */
-    function isExistingOwner(userId) {
-      return resource != null && isOwner(userId);
+    function isQA() {
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'qa';
     }
 
     // --- COLLECTION RULES ---
 
-    /**
-     * @description Rules for the User profile collection.
-     */
     match /users/{userId} {
-      allow get, list: if isOwner(userId);
+      allow get: if isOwner(userId) || isQA();
+      allow list: if isQA() || isOwner(userId);
       allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
+      allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isOwner(userId);
 
-      /**
-       * @description Rules for the Email Audit subcollection.
-       */
       match /emailAudits/{emailAuditId} {
-        allow get, list: if isOwner(userId);
+        allow get, list: if isOwner(userId) || isQA();
         allow create: if isOwner(userId) && request.resource.data.userId == userId;
-        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-        allow delete: if isExistingOwner(userId);
+        allow update, delete: if isOwner(userId);
       }
 
-      /**
-       * @description Rules for the Meeting Audit subcollection.
-       */
       match /meetingAudits/{meetingAuditId} {
-        allow get, list: if isOwner(userId);
+        allow get, list: if isOwner(userId) || isQA();
         allow create: if isOwner(userId) && request.resource.data.userId == userId;
-        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-        allow delete: if isExistingOwner(userId);
+        allow update, delete: if isOwner(userId);
       }
+    }
+
+    // --- COLLECTION GROUP RULES (For QA Analytics) ---
+    
+    match /{path=**}/emailAudits/{auditId} {
+      allow read: if isQA();
+    }
+    
+    match /{path=**}/meetingAudits/{auditId} {
+      allow read: if isQA();
     }
 
   }
