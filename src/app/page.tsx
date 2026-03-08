@@ -54,15 +54,12 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row justify-center gap-4 pt-4">
+            <div className="flex justify-center pt-4">
               <Link href="/login">
-                <Button size="lg" className="h-14 px-10 text-lg gap-2">
-                  Start Free Audit <ArrowRight className="h-4 w-4" />
+                <Button size="lg" className="h-14 px-12 text-xl gap-3 shadow-lg hover:shadow-xl transition-all">
+                  Get Started 🚀
                 </Button>
               </Link>
-              <Button size="lg" variant="outline" className="h-14 px-10 text-lg" onClick={() => window.open('https://github.com', '_blank')}>
-                View on GitHub
-              </Button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-12">
