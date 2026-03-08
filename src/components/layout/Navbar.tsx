@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -5,18 +6,19 @@ import { useUser, useAuth, useFirestore, useMemoFirebase, useDoc } from "@/fireb
 import { signOut } from "firebase/auth";
 import { Button } from "@/components/ui/button";
 import { doc } from "firebase/firestore";
-import { Mail, History, LogOut, LayoutDashboard, Video, BarChart3 } from "lucide-react";
+import { Mail, History, LogOut, LayoutDashboard, Video, BarChart3, Loader2 } from "lucide-react";
 
 export function Navbar() {
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const firestore = useFirestore();
 
   const userProfileRef = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
+    if (!firestore || !user || isUserLoading) return null;
     return doc(firestore, "users", user.uid);
-  }, [firestore, user]);
-  const { data: profile } = useDoc(userProfileRef);
+  }, [firestore, user, isUserLoading]);
+  
+  const { data: profile, isLoading: isProfileLoading } = useDoc(userProfileRef);
 
   return (
     <nav className="border-b bg-card px-6 py-3 flex items-center justify-between sticky top-0 z-50 shadow-sm animate-in fade-in slide-in-from-top duration-500">
@@ -26,7 +28,9 @@ export function Navbar() {
       </Link>
 
       <div className="flex items-center gap-2 md:gap-4">
-        {user ? (
+        {isUserLoading ? (
+          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        ) : user ? (
           <>
             <div className="hidden lg:flex items-center gap-1">
               {profile?.role === 'qa' && (

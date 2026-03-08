@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -10,7 +11,7 @@ import { useUser, useFirestore, useMemoFirebase, useDoc } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Plus, Mail, Video, History, BarChart3 } from "lucide-react";
+import { Plus, Mail, Video, History, BarChart3, Loader2 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Link from "next/link";
 import { doc } from "firebase/firestore";
@@ -23,10 +24,11 @@ export default function DashboardPage() {
   const router = useRouter();
 
   const userProfileRef = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
+    if (!firestore || !user || isUserLoading) return null;
     return doc(firestore, "users", user.uid);
-  }, [firestore, user]);
-  const { data: profile } = useDoc(userProfileRef);
+  }, [firestore, user, isUserLoading]);
+  
+  const { data: profile, isLoading: isProfileLoading } = useDoc(userProfileRef);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -34,7 +36,14 @@ export default function DashboardPage() {
     }
   }, [user, isUserLoading, router]);
 
-  if (isUserLoading || !user) return null;
+  if (isUserLoading || !user) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+        <p className="mt-4 text-muted-foreground font-medium">Synchronizing Secure Session...</p>
+      </div>
+    );
+  }
 
   const handleResult = (res: any, type: 'email' | 'meeting') => {
     setResult({ ...res, _type: type });
@@ -54,7 +63,7 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="flex items-center gap-3">
-            {profile?.role === 'qa' && (
+            {!isProfileLoading && profile?.role === 'qa' && (
               <Link href="/qa-dashboard">
                 <Button variant="outline" className="flex items-center gap-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-700 animate-in fade-in slide-in-from-right duration-500">
                   <BarChart3 className="h-4 w-4" />

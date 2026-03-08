@@ -14,6 +14,7 @@ service cloud.firestore {
     }
 
     // Safely check if the current user has the QA role
+    // Using exists() and getting the data from the user profile
     function isQA() {
       return isSignedIn() && 
              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'qa';
@@ -22,10 +23,11 @@ service cloud.firestore {
     // --- COLLECTION RULES ---
 
     match /users/{userId} {
+      // Simplifed owner check to avoid race conditions during first login
       allow get: if isOwner(userId) || isQA();
-      allow list: if isOwner(userId) || isQA();
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
+      allow list: if isQA();
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
       allow delete: if isOwner(userId);
 
       match /emailAudits/{emailAuditId} {
@@ -43,7 +45,7 @@ service cloud.firestore {
       }
     }
 
-    // Allow collectionGroup queries for QA teams to monitor performance across all users
+    // Allow collectionGroup queries for QA teams
     match /{path=**}/emailAudits/{auditId} {
       allow get, list: if isQA();
     }
