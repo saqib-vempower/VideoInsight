@@ -1,12 +1,16 @@
+
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { CheckCircle, AlertCircle, Users, Target, MessageSquare, ListTodo, BrainCircuit, Activity } from "lucide-react";
+import { CheckCircle, AlertCircle, Users, Target, MessageSquare, ListTodo, BrainCircuit, Activity, UserCheck } from "lucide-react";
+import { FeedbackForm } from "@/components/qa/FeedbackForm";
 
 interface MeetingResultsProps {
   result: {
+    id?: string;
+    userId?: string;
     scores: {
       clarity: number;
       productivity: number;
@@ -18,10 +22,16 @@ interface MeetingResultsProps {
     behavioral_insights?: string[];
     summary: string;
     action_items: string[];
+    qaFeedback?: {
+      comment: string;
+      qaUserId: string;
+      updatedAt: string;
+    };
   };
+  isQAMode?: boolean;
 }
 
-export function MeetingResults({ result }: MeetingResultsProps) {
+export function MeetingResults({ result, isQAMode = false }: MeetingResultsProps) {
   const overallScore = Math.round(
     Object.values(result.scores).reduce((a, b) => a + b, 0) / 5 * 10
   ) / 10;
@@ -43,6 +53,32 @@ export function MeetingResults({ result }: MeetingResultsProps) {
             <div className="text-sm font-medium uppercase tracking-widest opacity-80">Score / 10.0</div>
           </CardContent>
         </Card>
+
+        {isQAMode && result.id && result.userId && (
+          <FeedbackForm 
+            auditId={result.id} 
+            userId={result.userId} 
+            type="meeting" 
+            existingFeedback={result.qaFeedback} 
+          />
+        )}
+
+        {!isQAMode && result.qaFeedback && (
+          <Card className="border-emerald-200 bg-emerald-50/30">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-headline flex items-center gap-2 text-emerald-700">
+                <UserCheck className="h-4 w-4" />
+                Quality Assurance Feedback
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm italic text-muted-foreground">"{result.qaFeedback.comment}"</p>
+              <p className="text-[10px] uppercase tracking-tighter text-emerald-600 mt-2 font-bold">
+                Reviewer: {result.qaFeedback.qaUserId.substring(0, 8)}...
+              </p>
+            </CardContent>
+          </Card>
+        )}
 
         <Card>
           <CardHeader className="pb-2">

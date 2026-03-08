@@ -5,9 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScoreCards } from "./ScoreCards";
 import { ScoreChart } from "./ScoreChart";
-import { Lightbulb, Info, FileText, CheckCircle, ShieldAlert, ShieldCheck, Shield } from "lucide-react";
+import { Lightbulb, Info, FileText, CheckCircle, ShieldAlert, ShieldCheck, Shield, MessageSquare, UserCheck } from "lucide-react";
+import { FeedbackForm } from "@/components/qa/FeedbackForm";
 
 interface Result {
+  id?: string;
+  userId?: string;
   scores: {
     clarity: number;
     professionalism: number;
@@ -24,11 +27,21 @@ interface Result {
   issues_detected: string[];
   suggestions: string[];
   improved_email: string;
+  qaFeedback?: {
+    comment: string;
+    qaUserId: string;
+    updatedAt: string;
+  };
 }
 
-export function ResultsDisplay({ result }: { result: Result }) {
+interface ResultsDisplayProps {
+  result: Result;
+  isQAMode?: boolean;
+}
+
+export function ResultsDisplay({ result, isQAMode = false }: ResultsDisplayProps) {
   const overallScore = Math.round(
-    Object.values(result.scores).reduce((a, b) => a + b, 0) / 6 * 10
+    Object.values(result.scores).reduce((a, b) => (a as number) + (b as number), 0) / 6 * 10
   ) / 10;
 
   const getRiskColor = (level: string) => {
@@ -59,6 +72,32 @@ export function ResultsDisplay({ result }: { result: Result }) {
             </CardContent>
           </Card>
 
+          {isQAMode && result.id && result.userId && (
+            <FeedbackForm 
+              auditId={result.id} 
+              userId={result.userId} 
+              type="email" 
+              existingFeedback={result.qaFeedback} 
+            />
+          )}
+
+          {!isQAMode && result.qaFeedback && (
+            <Card className="border-emerald-200 bg-emerald-50/30">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-headline flex items-center gap-2 text-emerald-700">
+                  <UserCheck className="h-4 w-4" />
+                  Quality Assurance Feedback
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm italic text-muted-foreground">"{result.qaFeedback.comment}"</p>
+                <p className="text-[10px] uppercase tracking-tighter text-emerald-600 mt-2 font-bold">
+                  Reviewer: {result.qaFeedback.qaUserId.substring(0, 8)}...
+                </p>
+              </CardContent>
+            </Card>
+          )}
+
           <Card className={getRiskColor(result.spam_risk.risk_level)}>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-headline flex items-center gap-2">
@@ -76,19 +115,6 @@ export function ResultsDisplay({ result }: { result: Result }) {
                   {result.spam_risk.risk_level} Risk
                 </Badge>
               </div>
-              {result.spam_risk.reasons.length > 0 && (
-                <div className="mt-4 pt-4 border-t border-current/10">
-                  <p className="text-xs font-bold mb-2 uppercase tracking-wider">Security Observations:</p>
-                  <ul className="text-xs space-y-1 opacity-90">
-                    {result.spam_risk.reasons.map((reason, i) => (
-                      <li key={i} className="flex gap-2">
-                        <span>•</span>
-                        <span>{reason}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
             </CardContent>
           </Card>
 

@@ -18,7 +18,8 @@
         },
         "role": {
           "type": "string",
-          "description": "The role assigned to the user."
+          "description": "The role assigned to the user (e.g., 'user', 'qa').",
+          "enum": ["user", "qa"]
         },
         "createdAt": {
           "type": "string",
@@ -81,6 +82,14 @@
         "improvedEmail": {
           "type": "string"
         },
+        "qaFeedback": {
+          "type": "object",
+          "properties": {
+            "comment": { "type": "string" },
+            "qaUserId": { "type": "string" },
+            "updatedAt": { "type": "string", "format": "date-time" }
+          }
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -137,6 +146,14 @@
         "actionItems": {
           "type": "array",
           "items": { "type": "string" }
+        },
+        "qaFeedback": {
+          "type": "object",
+          "properties": {
+            "comment": { "type": "string" },
+            "qaUserId": { "type": "string" },
+            "updatedAt": { "type": "string", "format": "date-time" }
+          }
         },
         "createdAt": {
           "type": "string",
