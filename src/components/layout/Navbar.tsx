@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -32,7 +31,7 @@ export function Navbar() {
             <div className="hidden lg:flex items-center gap-1">
               {profile?.role === 'qa' && (
                 <Link href="/qa-dashboard">
-                  <Button variant="ghost" size="sm" className="flex items-center gap-2 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 transition-all">
+                  <Button variant="ghost" size="sm" className="flex items-center gap-2 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 transition-all font-semibold">
                     <BarChart3 className="h-4 w-4" />
                     <span>QA Portal</span>
                   </Button>
@@ -41,7 +40,7 @@ export function Navbar() {
               <Link href="/dashboard">
                 <Button variant="ghost" size="sm" className="flex items-center gap-2 hover:bg-primary/10 hover:text-primary transition-all">
                   <LayoutDashboard className="h-4 w-4" />
-                  <span>Email Auditor</span>
+                  <span>Dashboard</span>
                 </Button>
               </Link>
               <Link href="/meetings">
