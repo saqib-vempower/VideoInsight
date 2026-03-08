@@ -46,7 +46,7 @@ export default function Home() {
         <section className="flex flex-col items-center text-center gap-12 py-12">
           <div className="space-y-8 max-w-4xl">
             <div className="space-y-6">
-              <h1 className="text-5xl md:text-7xl font-extrabold font-headline leading-tight tracking-tight text-primary animate-in fade-in slide-in-from-top-6 duration-1000 ease-out">
+              <h1 className="text-4xl md:text-6xl font-extrabold font-headline leading-tight tracking-tight text-primary animate-in fade-in slide-in-from-top-6 duration-1000 ease-out">
                 AI-Powered Insights for Better <br /> 
                 <span className="text-accent-foreground underline decoration-accent">✉️ Emails</span> & <span className="text-accent-foreground underline decoration-accent">🤝 Meetings</span>
               </h1>
