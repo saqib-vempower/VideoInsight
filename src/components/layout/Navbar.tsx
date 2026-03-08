@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useUser, useAuth, useFirestore, useMemoFirebase } from "@/firebase";
+import { useUser, useAuth } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { Button } from "@/components/ui/button";
 import { Mail, History, LogOut, LayoutDashboard, Video } from "lucide-react";

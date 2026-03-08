@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -13,7 +12,6 @@ import { format } from "date-fns";
 import { ResultsDisplay } from "@/components/dashboard/ResultsDisplay";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function HistoryPage() {
   const { user, isUserLoading } = useUser();
