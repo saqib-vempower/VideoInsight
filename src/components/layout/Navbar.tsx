@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -18,6 +19,8 @@ export function Navbar() {
   }, [firestore, user, isUserLoading]);
   
   const { data: profile, isLoading: isProfileLoading } = useDoc(userProfileRef);
+
+  const isQAOrAdmin = profile && (profile.role === 'qa' || profile.role === 'admin');
 
   return (
     <nav className="border-b bg-card px-6 py-3 flex items-center justify-between sticky top-0 z-50 shadow-sm animate-in fade-in slide-in-from-top duration-500">
@@ -52,7 +55,7 @@ export function Navbar() {
               </Link>
             </div>
 
-            {!isProfileLoading && profile?.role === 'qa' && (
+            {!isProfileLoading && isQAOrAdmin && (
               <Link href="/qa-dashboard">
                 <Button 
                   variant="outline" 
