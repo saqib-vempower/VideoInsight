@@ -52,7 +52,7 @@ export function Navbar() {
               </Link>
             </div>
 
-            {profile?.role === 'qa' && (
+            {!isProfileLoading && profile?.role === 'qa' && (
               <Link href="/qa-dashboard">
                 <Button 
                   variant="outline" 
