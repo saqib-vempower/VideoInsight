@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -39,10 +38,11 @@ export default function QADashboardPage() {
     if (!firestore || !user) return null;
     return doc(firestore, "users", user.uid);
   }, [firestore, user]);
+  
   const { data: profile, isLoading: isProfileLoading } = useDoc(userProfileRef);
 
   // Queries for all audits across the organization
-  // Only create the query if the user is authenticated, verified as a QA, and the profile has been fully loaded.
+  // Only create the query if the user is authenticated, the profile is loaded, and the role is explicitly 'qa'
   const emailAuditsQuery = useMemoFirebase(() => {
     if (!firestore || !user || isProfileLoading || !profile || profile.role !== 'qa') return null;
     return query(collectionGroup(firestore, "emailAudits"), orderBy("createdAt", "desc"), limit(100));
@@ -69,18 +69,21 @@ export default function QADashboardPage() {
     }
   }, [profile, isProfileLoading, router]);
 
-  if (isUserLoading || isProfileLoading || emailsLoading || meetingsLoading) {
+  if (isUserLoading || isProfileLoading || (profile?.role === 'qa' && (emailsLoading || meetingsLoading))) {
     return (
       <div className="min-h-screen flex flex-col bg-background">
         <Navbar />
         <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="h-10 w-10 animate-spin text-primary" />
+          <div className="flex flex-col items-center gap-4">
+            <Loader2 className="h-10 w-10 animate-spin text-primary" />
+            <p className="text-sm font-medium text-muted-foreground">Authenticating QA Session...</p>
+          </div>
         </div>
       </div>
     );
   }
 
-  // Double-check role before rendering
+  // Double-check role before rendering content
   if (!profile || profile.role !== 'qa') {
     return null;
   }

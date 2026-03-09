@@ -1,68 +1,47 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // --- GLOBAL HELPER FUNCTIONS ---
-
-    function isSignedIn() {
-      return request.auth != null;
+    // Helper function to safely check for a specific role
+    function hasRole(role) {
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return request.auth != null && exists(path) && get(path).data.role == role;
     }
 
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    // Safely check if the current user has the QA role
-    // This calls get() which matches the /users/{userId} rule.
-    // It is critical that /users/{userId} get rules are NOT recursive.
     function isQA() {
-      return isSignedIn() && 
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'qa';
+      return hasRole('qa');
     }
 
-    // Safely check if the current user has the Admin role
     function isAdmin() {
-      return isSignedIn() && 
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return hasRole('admin');
     }
 
-    // --- COLLECTION RULES ---
+    function isQAOrAdmin() {
+      return isQA() || isAdmin();
+    }
 
+    // User profiles - anyone authenticated can read their own or others for role checks
     match /users/{userId} {
-      // BASE RULE: Any signed-in user can 'get' a profile document.
-      // This is the leaf of the recursion tree; it MUST NOT call isQA() or isAdmin().
-      allow get: if isSignedIn();
-      
-      // Management operations can use role checks
-      allow list: if isSignedIn() && (isAdmin() || isQA());
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId) || isAdmin();
-      allow delete: if isAdmin();
-
-      match /emailAudits/{emailAuditId} {
-        allow get, list: if isOwner(userId) || isQA() || isAdmin();
-        allow create: if isOwner(userId) && request.resource.data.userId == userId;
-        allow update: if isOwner(userId) || isQA() || isAdmin();
-        allow delete: if isOwner(userId) || isAdmin();
-      }
-
-      match /meetingAudits/{meetingAuditId} {
-        allow get, list: if isOwner(userId) || isQA() || isAdmin();
-        allow create: if isOwner(userId) && request.resource.data.userId == userId;
-        allow update: if isOwner(userId) || isQA() || isAdmin();
-        allow delete: if isOwner(userId) || isAdmin();
-      }
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Allow collectionGroup queries for QA and Admin teams
-    // Note: path=** in the match pattern is used for collection group scope
+    // Email Audits
+    match /users/{userId}/emailAudits/{auditId} {
+      allow read, write: if request.auth != null && (request.auth.uid == userId || isQAOrAdmin());
+    }
+
+    // Meeting Audits
+    match /users/{userId}/meetingAudits/{auditId} {
+      allow read, write: if request.auth != null && (request.auth.uid == userId || isQAOrAdmin());
+    }
+
+    // Support for collectionGroup queries used in QA dashboard
+    // Rules version 2 handles collectionGroup queries by checking the recursive match
     match /{path=**}/emailAudits/{auditId} {
-      allow get, list: if isQA() || isAdmin();
+      allow read: if isQAOrAdmin();
     }
     match /{path=**}/meetingAudits/{auditId} {
-      allow get, list: if isQA() || isAdmin();
+      allow read: if isQAOrAdmin();
     }
-
   }
 }
