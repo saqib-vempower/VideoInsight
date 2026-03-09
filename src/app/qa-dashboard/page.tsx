@@ -1,13 +1,15 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from "@/firebase";
-import { collectionGroup, query, orderBy, limit, doc } from "firebase/firestore";
+import { collectionGroup, query, orderBy, limit, doc, collection } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { 
   Loader2, 
@@ -15,15 +17,20 @@ import {
   Users, 
   Mail, 
   Video, 
-  Mic, 
-  Calendar, 
-  ChevronRight, 
   ShieldCheck,
   MessageCircle,
-  Clock
+  TrendingUp,
+  AlertTriangle,
+  BookOpen,
+  ClipboardList,
+  CheckCircle2,
+  XCircle,
+  ChevronRight
 } from "lucide-react";
 import { format } from "date-fns";
 import { DashboardMetrics } from "@/components/qa/DashboardMetrics";
+import { PerformanceCharts } from "@/components/qa/PerformanceCharts";
+import { FeedbackForm } from "@/components/qa/FeedbackForm";
 import { ResultsDisplay } from "@/components/dashboard/ResultsDisplay";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
 
@@ -32,8 +39,8 @@ export default function QADashboardPage() {
   const firestore = useFirestore();
   const router = useRouter();
   const [selectedAudit, setSelectedAudit] = useState<any>(null);
+  const [activeTab, setActiveTab] = useState("overview");
 
-  // Check if current user has QA role
   const userProfileRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return doc(firestore, "users", user.uid);
@@ -41,51 +48,39 @@ export default function QADashboardPage() {
   
   const { data: profile, isLoading: isProfileLoading } = useDoc(userProfileRef);
 
-  // Queries for all audits across the organization
-  // Only create the query if the user is authenticated, the profile is loaded, and the role is explicitly 'qa'
   const emailAuditsQuery = useMemoFirebase(() => {
-    if (!firestore || !user || isProfileLoading || !profile || profile.role !== 'qa') return null;
+    if (!firestore || !user || isProfileLoading || !profile || !['qa', 'admin'].includes(profile.role)) return null;
     return query(collectionGroup(firestore, "emailAudits"), orderBy("createdAt", "desc"), limit(100));
   }, [firestore, user, profile, isProfileLoading]);
 
   const meetingAuditsQuery = useMemoFirebase(() => {
-    if (!firestore || !user || isProfileLoading || !profile || profile.role !== 'qa') return null;
+    if (!firestore || !user || isProfileLoading || !profile || !['qa', 'admin'].includes(profile.role)) return null;
     return query(collectionGroup(firestore, "meetingAudits"), orderBy("createdAt", "desc"), limit(100));
+  }, [firestore, user, profile, isProfileLoading]);
+
+  const usersQuery = useMemoFirebase(() => {
+    if (!firestore || !user || isProfileLoading || !profile || !['qa', 'admin'].includes(profile.role)) return null;
+    return query(collection(firestore, "users"), limit(50));
   }, [firestore, user, profile, isProfileLoading]);
 
   const { data: emails, isLoading: emailsLoading } = useCollection(emailAuditsQuery);
   const { data: meetings, isLoading: meetingsLoading } = useCollection(meetingAuditsQuery);
+  const { data: allUsers, isLoading: usersLoading } = useCollection(usersQuery);
 
   useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push("/login");
-    }
-  }, [user, isUserLoading, router]);
+    if (!isUserLoading && !user) router.push("/login");
+    if (!isProfileLoading && profile && !['qa', 'admin'].includes(profile.role)) router.push("/dashboard");
+  }, [user, isUserLoading, profile, isProfileLoading, router]);
 
-  // Strict redirect if we've loaded the profile and the user is NOT a QA
-  useEffect(() => {
-    if (!isProfileLoading && profile && profile.role !== 'qa') {
-      router.push("/dashboard");
-    }
-  }, [profile, isProfileLoading, router]);
-
-  if (isUserLoading || isProfileLoading || (profile?.role === 'qa' && (emailsLoading || meetingsLoading))) {
+  if (isUserLoading || isProfileLoading || (profile && (emailsLoading || meetingsLoading))) {
     return (
       <div className="min-h-screen flex flex-col bg-background">
         <Navbar />
         <div className="flex-1 flex items-center justify-center">
-          <div className="flex flex-col items-center gap-4">
-            <Loader2 className="h-10 w-10 animate-spin text-primary" />
-            <p className="text-sm font-medium text-muted-foreground">Authenticating QA Session...</p>
-          </div>
+          <Loader2 className="h-10 w-10 animate-spin text-primary" />
         </div>
       </div>
     );
-  }
-
-  // Double-check role before rendering content
-  if (!profile || profile.role !== 'qa') {
-    return null;
   }
 
   const allAudits = [
@@ -93,80 +88,210 @@ export default function QADashboardPage() {
     ...(meetings || []).map(a => ({ ...a, type: 'meeting' }))
   ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-  const getOverallScore = (audit: any) => {
-    const scores = Object.values(audit.scores) as number[];
-    if (scores.length === 0) return 0;
-    return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length * 10) / 10;
-  };
-
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
       <main className="flex-1 container mx-auto px-6 py-8 space-y-8">
-        <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <header className="flex flex-col md:flex-row justify-between items-start gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-emerald-600">
-              <BarChart3 className="h-5 w-5" />
-              <span className="text-sm font-bold uppercase tracking-widest">Quality Assurance Portal</span>
+            <div className="flex items-center gap-2 text-emerald-600 font-bold uppercase tracking-widest text-xs">
+              <ShieldCheck className="h-4 w-4" />
+              Organizational Quality Portal
             </div>
-            <h1 className="text-4xl font-headline font-black tracking-tight text-primary">Global Audit Management</h1>
-            <p className="text-muted-foreground">Monitor organizational quality and provide constructive feedback to team members.</p>
+            <h1 className="text-4xl font-headline font-black text-primary">Global QA Audit Management</h1>
+            <p className="text-muted-foreground max-w-2xl">Monitor team performance, deliver standardized coaching, and track organization-wide quality trends.</p>
           </div>
-          <Badge variant="outline" className="px-3 py-1 bg-white shadow-sm border-emerald-200 text-emerald-700">
-            <Users className="h-3 w-3 mr-2" />
-            {allAudits.length} Audits Found
-          </Badge>
+          <div className="flex gap-2">
+            <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 px-4 py-2">
+              <TrendingUp className="h-4 w-4 mr-2" />
+              Pass Rate: 84%
+            </Badge>
+          </div>
         </header>
 
-        <DashboardMetrics emails={emails || []} meetings={meetings || []} />
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full max-w-2xl grid-cols-4 mb-8">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="performance">Performance</TabsTrigger>
+            <TabsTrigger value="training">Training</TabsTrigger>
+            <TabsTrigger value="issues">Issue Tracker</TabsTrigger>
+          </TabsList>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {allAudits.map((audit) => (
-            <Card key={audit.id} className="hover:shadow-md transition-shadow group">
-              <CardHeader className="pb-3">
-                <div className="flex justify-between items-start">
-                  <div className="space-y-1">
-                    <Badge variant="secondary" className="text-[10px] uppercase font-bold tracking-tighter">
-                      Agent: {audit.userId?.substring(0, 8) || 'Unknown'}...
-                    </Badge>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      {audit.type === 'email' ? <Mail className="h-3 w-3" /> : <Video className="h-3 w-3" />}
-                      {audit.type === 'email' ? 'Email Audit' : 'Meeting Audit'}
+          <TabsContent value="overview" className="space-y-8 animate-in fade-in duration-500">
+            <DashboardMetrics emails={emails || []} meetings={meetings || []} />
+            
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div className="lg:col-span-2 space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <ClipboardList className="h-5 w-5 text-primary" />
+                      Recent Audits Pending Review
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <div className="divide-y">
+                      {allAudits.slice(0, 10).map((audit) => (
+                        <div key={audit.id} className="p-4 hover:bg-muted/50 transition-colors flex items-center justify-between group">
+                          <div className="flex items-center gap-4">
+                            <div className={`p-2 rounded-lg ${audit.type === 'email' ? 'bg-blue-50 text-blue-600' : 'bg-purple-50 text-purple-600'}`}>
+                              {audit.type === 'email' ? <Mail className="h-5 w-5" /> : <Video className="h-5 w-5" />}
+                            </div>
+                            <div>
+                              <p className="font-bold text-sm">Agent: {audit.userId?.substring(0, 8)}...</p>
+                              <p className="text-xs text-muted-foreground">{format(new Date(audit.createdAt), 'MMM d, h:mm a')}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-4">
+                            {audit.qaAudit ? (
+                              <Badge variant="outline" className={`gap-1 ${audit.qaAudit.status === 'pass' ? 'border-emerald-200 text-emerald-700' : 'border-red-200 text-red-700'}`}>
+                                {audit.qaAudit.status === 'pass' ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
+                                {audit.qaAudit.status?.toUpperCase()}
+                              </Badge>
+                            ) : (
+                              <Badge variant="secondary" className="bg-amber-100 text-amber-700">Needs Review</Badge>
+                            )}
+                            <Button variant="ghost" size="sm" onClick={() => setSelectedAudit(audit)}>
+                              Audit <ChevronRight className="h-4 w-4 ml-1" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
                     </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div className="space-y-6">
+                <Card className="bg-primary/5 border-primary/20">
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <TrendingUp className="h-5 w-5 text-primary" />
+                      Quality Trend
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <PerformanceCharts emails={emails || []} meetings={meetings || []} type="trend" />
+                  </CardContent>
+                </Card>
+
+                <Card className="border-emerald-200">
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2 text-emerald-700">
+                      <BookOpen className="h-5 w-5" />
+                      Learning Center
+                    </CardTitle>
+                    <CardDescription>Best practices for team training.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    <Button variant="outline" className="w-full justify-start text-xs h-8">Email Writing Guidelines</Button>
+                    <Button variant="outline" className="w-full justify-start text-xs h-8">Meeting Etiquette SOP</Button>
+                    <Button variant="outline" className="w-full justify-start text-xs h-8">Compliance Disclaimer Library</Button>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="performance" className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Top Performing Agents</CardTitle>
+                  <CardDescription>Highest average quality scores this month.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <PerformanceCharts emails={emails || []} meetings={meetings || []} type="agents" />
+                </CardContent>
+              </Card>
+              <Card className="border-red-100 bg-red-50/10">
+                <CardHeader>
+                  <CardTitle className="text-red-700 flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5" />
+                    Fatal Error Monitoring
+                  </CardTitle>
+                  <CardDescription>Automatic fails detected in recent audits.</CardDescription>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="divide-y divide-red-100">
+                    {allAudits.filter(a => a.qaAudit?.isFatalError).slice(0, 5).map(a => (
+                      <div key={a.id} className="p-4 flex justify-between items-center">
+                        <span className="text-sm font-medium">Agent: {a.userId?.substring(0, 8)}...</span>
+                        <Badge variant="destructive" className="text-[10px]">FATAL: {a.qaAudit.fatalErrorReason}</Badge>
+                      </div>
+                    ))}
                   </div>
-                  <div className={`h-10 w-10 rounded-full flex items-center justify-center border-2 font-bold ${getOverallScore(audit) >= 8 ? 'border-emerald-200 text-emerald-600 bg-emerald-50' : 'border-amber-200 text-amber-600 bg-amber-50'}`}>
-                    {getOverallScore(audit)}
-                  </div>
-                </div>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="training" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Team Training & Clearance Status</CardTitle>
+                <CardDescription>Monitor clearance for production-ready agents.</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <div className="flex items-center gap-1">
-                    <Calendar className="h-3 w-3" />
-                    {audit.createdAt ? format(new Date(audit.createdAt), 'MMM d, yyyy') : 'Recent'}
-                  </div>
-                  {audit.qaFeedback ? (
-                    <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-100 bg-emerald-50">
-                      <ShieldCheck className="h-2 w-2 mr-1" /> Reviewed
-                    </Badge>
-                  ) : (
-                    <Badge variant="outline" className="text-[10px] text-amber-600 border-amber-100 bg-amber-50">
-                      <Clock className="h-2 w-2 mr-1" /> Pending Review
-                    </Badge>
-                  )}
+              <CardContent className="p-0">
+                <div className="divide-y">
+                  {allUsers?.filter(u => u.role === 'user').map(u => (
+                    <div key={u.id} className="p-4 flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center font-bold text-xs uppercase">
+                          {u.email?.[0]}
+                        </div>
+                        <div>
+                          <p className="font-bold text-sm">{u.email}</p>
+                          <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Joined {format(new Date(u.createdAt), 'MMM yyyy')}</p>
+                        </div>
+                      </div>
+                      <div className="flex gap-4 items-center">
+                        <div className="text-right">
+                          <p className="text-[10px] font-bold uppercase text-muted-foreground">Training</p>
+                          <Badge variant={u.trainingStatus === 'completed' ? 'outline' : 'secondary'} className={u.trainingStatus === 'completed' ? 'border-emerald-200 text-emerald-700' : ''}>
+                            {u.trainingStatus?.replace('_', ' ') || 'not started'}
+                          </Badge>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-[10px] font-bold uppercase text-muted-foreground">Clearance</p>
+                          <Badge variant={u.qaClearance === 'approved' ? 'default' : 'secondary'} className={u.qaClearance === 'approved' ? 'bg-emerald-600' : ''}>
+                            {u.qaClearance || 'pending'}
+                          </Badge>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <ChevronRight className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <Button 
-                  variant="ghost" 
-                  className="w-full justify-between group-hover:bg-primary/5 group-hover:text-primary"
-                  onClick={() => setSelectedAudit(audit)}
-                >
-                  {audit.qaFeedback ? "View & Edit Feedback" : "Review & Add Feedback"}
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
               </CardContent>
             </Card>
-          ))}
-        </div>
+          </TabsContent>
+
+          <TabsContent value="issues" className="space-y-6">
+             <Card className="border-dashed">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5 text-amber-500" />
+                    Process Issue Tracker
+                  </CardTitle>
+                  <CardDescription>Identify and track systemic communication problems across the organization.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="p-4 bg-muted/30 rounded-lg border border-muted-foreground/10 space-y-2">
+                    <div className="flex justify-between">
+                      <p className="font-bold text-sm">Issue: Agents not using standard disclaimers</p>
+                      <Badge variant="outline" className="text-amber-600 border-amber-200">OPEN</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Recommendation: Update the onboarding training slides for Compliance Module.</p>
+                    <p className="text-[10px] italic text-muted-foreground">Reported by QA Manager Rishu</p>
+                  </div>
+                  <Button className="w-full">Report New Process Issue</Button>
+                </CardContent>
+             </Card>
+          </TabsContent>
+        </Tabs>
       </main>
 
       <Dialog open={!!selectedAudit} onOpenChange={() => setSelectedAudit(null)}>
@@ -174,7 +299,7 @@ export default function QADashboardPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-2xl font-headline">
               <MessageCircle className="h-6 w-6 text-primary" />
-              Quality Review: Agent {selectedAudit?.userId?.substring(0, 8) || 'Unknown'}...
+              Quality Evaluation: Agent {selectedAudit?.userId?.substring(0, 8) || 'Unknown'}...
             </DialogTitle>
           </DialogHeader>
           
@@ -186,16 +311,13 @@ export default function QADashboardPage() {
                   result={{
                     id: selectedAudit.id,
                     userId: selectedAudit.userId,
-                    scores: selectedAudit.scores,
-                    spam_risk: selectedAudit.spamRisk ? {
-                      is_spam: selectedAudit.spamRisk.isSpam,
-                      risk_level: selectedAudit.spamRisk.riskLevel,
-                      reasons: selectedAudit.spamRisk.reasons
-                    } : { is_spam: false, risk_level: 'low', reasons: [] },
-                    issues_detected: selectedAudit.issuesDetected,
-                    suggestions: selectedAudit.suggestions,
-                    improved_email: selectedAudit.improvedEmail,
-                    qaFeedback: selectedAudit.qaFeedback
+                    scores: selectedAudit.scores || selectedAudit.aiScores,
+                    spam_risk: selectedAudit.spamRisk || { is_spam: false, risk_level: 'low', reasons: [] },
+                    issues_detected: selectedAudit.issuesDetected || [],
+                    suggestions: selectedAudit.suggestions || [],
+                    improved_email: selectedAudit.improvedEmail || selectedAudit.emailText,
+                    qaFeedback: selectedAudit.qaAudit,
+                    emailText: selectedAudit.emailText
                   }} 
                 />
               ) : (
@@ -205,11 +327,11 @@ export default function QADashboardPage() {
                     id: selectedAudit.id,
                     userId: selectedAudit.userId,
                     scores: selectedAudit.scores,
-                    issues_detected: selectedAudit.issuesDetected,
-                    behavioral_insights: selectedAudit.behavioralInsights,
+                    issues_detected: selectedAudit.issuesDetected || [],
+                    behavioral_insights: selectedAudit.behavioralInsights || [],
                     summary: selectedAudit.summary,
-                    action_items: selectedAudit.actionItems,
-                    qaFeedback: selectedAudit.qaFeedback
+                    action_items: selectedAudit.actionItems || [],
+                    qaFeedback: selectedAudit.qaAudit
                   }} 
                 />
               )}

@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScoreCards } from "./ScoreCards";
@@ -18,39 +18,16 @@ import {
   MessageSquare, 
   UserCheck,
   Copy,
-  Check
+  Check,
+  XCircle,
+  AlertTriangle,
+  History
 } from "lucide-react";
 import { FeedbackForm } from "@/components/qa/FeedbackForm";
 import { useToast } from "@/hooks/use-toast";
 
-interface Result {
-  id?: string;
-  userId?: string;
-  scores: {
-    clarity: number;
-    professionalism: number;
-    grammar: number;
-    tone: number;
-    conciseness: number;
-    structure: number;
-  };
-  spam_risk: {
-    is_spam: boolean;
-    risk_level: 'low' | 'medium' | 'high';
-    reasons: string[];
-  };
-  issues_detected: string[];
-  suggestions: string[];
-  improved_email: string;
-  qaFeedback?: {
-    comment: string;
-    qaUserId: string;
-    updatedAt: string;
-  };
-}
-
 interface ResultsDisplayProps {
-  result: Result;
+  result: any;
   isQAMode?: boolean;
 }
 
@@ -58,164 +35,133 @@ export function ResultsDisplay({ result, isQAMode = false }: ResultsDisplayProps
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
 
-  const overallScore = Math.round(
-    Object.values(result.scores).reduce((a, b) => (a as number) + (b as number), 0) / 6 * 10
-  ) / 10;
-
-  const getRiskColor = (level: string) => {
-    switch (level) {
-      case 'high': return 'text-destructive bg-destructive/10 border-destructive/20';
-      case 'medium': return 'text-amber-500 bg-amber-500/10 border-amber-500/20';
-      default: return 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20';
-    }
-  };
-
   const copyToClipboard = () => {
     navigator.clipboard.writeText(result.improved_email);
     setCopied(true);
-    toast({
-      title: "Copied!",
-      description: "Improved email copied to clipboard.",
-    });
+    toast({ title: "Copied!", description: "Improved email copied to clipboard." });
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const RiskIcon = result.spam_risk.risk_level === 'high' ? ShieldAlert : result.spam_risk.risk_level === 'medium' ? Shield : ShieldCheck;
+  const qa = result.qaFeedback || result.qaAudit;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-700">
-      <div className="flex flex-col md:flex-row gap-6">
-        <div className="flex-1 space-y-6">
-          <Card className="bg-primary/5 border-primary/20">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-lg font-headline">Overall Quality Score</CardTitle>
-              <div className="h-16 w-16 rounded-full border-4 border-primary flex items-center justify-center bg-card shadow-sm">
-                <span className="text-2xl font-bold text-primary">{overallScore}</span>
+    <div className="space-y-8 animate-in fade-in duration-700">
+      {qa && (
+        <Card className={`border-2 shadow-lg overflow-hidden ${qa.status === 'pass' ? 'border-emerald-200' : 'border-red-200'}`}>
+          <div className={`p-4 flex items-center justify-between ${qa.status === 'pass' ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'}`}>
+            <div className="flex items-center gap-3">
+              {qa.status === 'pass' ? <CheckCircle className="h-6 w-6" /> : <XCircle className="h-6 w-6" />}
+              <div>
+                <h3 className="text-lg font-black tracking-tight uppercase">Audit Result: {qa.status?.toUpperCase()}</h3>
+                <p className="text-xs opacity-90">Reviewed by QA Auditor {qa.auditedBy?.substring(0, 8)}...</p>
               </div>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                Based on key communication and professional standards.
-              </p>
-            </CardContent>
-          </Card>
-
-          {isQAMode && result.id && result.userId && (
-            <FeedbackForm 
-              auditId={result.id} 
-              userId={result.userId} 
-              type="email" 
-              existingFeedback={result.qaFeedback} 
-            />
-          )}
-
-          {!isQAMode && result.qaFeedback && (
-            <Card className="border-emerald-200 bg-emerald-50/30">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-headline flex items-center gap-2 text-emerald-700">
-                  <UserCheck className="h-4 w-4" />
-                  Quality Assurance Feedback
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm italic text-muted-foreground">"{result.qaFeedback.comment}"</p>
-                <p className="text-[10px] uppercase tracking-tighter text-emerald-600 mt-2 font-bold">
-                  Reviewer: {result.qaFeedback.qaUserId.substring(0, 8)}...
-                </p>
-              </CardContent>
-            </Card>
-          )}
-
-          <Card className={getRiskColor(result.spam_risk.risk_level)}>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-headline flex items-center gap-2">
-                <RiskIcon className="h-4 w-4" />
-                Spam & Security Audit
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex justify-between items-center">
-                <div className="space-y-1">
-                  <p className="text-sm font-bold capitalize">Risk Level: {result.spam_risk.risk_level}</p>
-                  <p className="text-xs opacity-80">{result.spam_risk.is_spam ? "Content detected as potentially spammy." : "No major spam markers found."}</p>
+            </div>
+            <div className="text-right">
+              <span className="text-3xl font-black">{qa.percentage || 0}%</span>
+              <p className="text-[10px] uppercase font-bold opacity-80">Scorecard result</p>
+            </div>
+          </div>
+          <CardContent className="pt-6 grid grid-cols-1 md:grid-cols-2 gap-6 bg-white">
+            {qa.isFatalError && (
+              <div className="md:col-span-2 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-3 text-red-700">
+                <ShieldAlert className="h-6 w-6 shrink-0" />
+                <div>
+                  <p className="font-bold uppercase text-xs">FATAL ERROR DETECTED</p>
+                  <p className="text-sm">{qa.fatalErrorReason}</p>
                 </div>
-                <Badge variant={result.spam_risk.risk_level === 'low' ? 'outline' : 'destructive'} className="uppercase">
-                  {result.spam_risk.risk_level} Risk
-                </Badge>
               </div>
-            </CardContent>
-          </Card>
+            )}
+            <div className="space-y-4">
+              <h4 className="text-xs font-bold uppercase tracking-widest text-emerald-600 border-b border-emerald-100 pb-1 flex items-center gap-2">
+                <CheckCircle className="h-3 w-3" /> Core Strengths
+              </h4>
+              <ul className="space-y-1">
+                {qa.strengths?.map((s: string, i: number) => (
+                  <li key={i} className="text-sm font-medium flex items-center gap-2">
+                    <span className="h-1 w-1 rounded-full bg-emerald-500" /> {s}
+                  </li>
+                )) || <p className="text-xs italic text-muted-foreground">No specific strengths noted.</p>}
+              </ul>
+            </div>
+            <div className="space-y-4">
+              <h4 className="text-xs font-bold uppercase tracking-widest text-amber-600 border-b border-amber-100 pb-1 flex items-center gap-2">
+                <AlertTriangle className="h-3 w-3" /> Key Improvements
+              </h4>
+              <ul className="space-y-1">
+                {qa.improvements?.map((im: string, i: number) => (
+                  <li key={i} className="text-sm font-medium flex items-center gap-2">
+                    <span className="h-1 w-1 rounded-full bg-amber-500" /> {im}
+                  </li>
+                )) || <p className="text-xs italic text-muted-foreground">No specific improvements noted.</p>}
+              </ul>
+            </div>
+            {qa.coachingRecommendation && (
+              <div className="md:col-span-2 p-3 bg-blue-50 border border-blue-100 rounded-lg">
+                <h4 className="text-xs font-bold uppercase text-blue-700 mb-1 flex items-center gap-2">
+                  <UserCheck className="h-3 w-3" /> Coaching Recommendation
+                </h4>
+                <p className="text-sm italic">"{qa.coachingRecommendation}"</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
-          <ScoreCards scores={result.scores} />
-          
+      {isQAMode && result.id && result.userId && (
+        <FeedbackForm 
+          auditId={result.id} 
+          userId={result.userId} 
+          type="email" 
+          existingFeedback={qa} 
+        />
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Info className="h-5 w-5 text-primary" />
-                Score Breakdown
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-primary" /> AI Quality Benchmarks
               </CardTitle>
             </CardHeader>
             <CardContent>
+              <ScoreCards scores={result.scores} />
               <ScoreChart scores={result.scores} />
             </CardContent>
           </Card>
         </div>
 
-        <div className="flex-1 space-y-6">
-          <Card className="border-amber-200 bg-amber-50/20">
-            <CardHeader>
+        <div className="space-y-6">
+           <Card className="border-accent/30 bg-accent/5">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="flex items-center gap-2">
-                <Lightbulb className="h-5 w-5 text-amber-500" />
-                AI Rewrite Suggestions
+                <FileText className="h-5 w-5 text-accent" />
+                Audited Draft
               </CardTitle>
+              <Button variant="outline" size="sm" onClick={copyToClipboard}>
+                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              </Button>
             </CardHeader>
-            <CardContent className="space-y-4">
-              {result.issues_detected.length > 0 && (
-                <div className="space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-1">
-                    Detected Quality Issues
-                  </h4>
-                  <div className="flex flex-wrap gap-2">
-                    {result.issues_detected.map((issue, idx) => (
-                      <Badge key={idx} variant="outline" className="capitalize bg-white border-destructive/20 text-destructive">{issue}</Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-              
-              <div className="space-y-3">
-                <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Actionable Suggestions</h4>
-                {result.suggestions.map((suggestion, idx) => (
-                  <div key={idx} className="flex gap-3 text-sm p-2 rounded-md bg-white border border-amber-100 shadow-sm transition-all hover:shadow-md">
-                    <CheckCircle className="h-5 w-5 text-emerald-500 shrink-0" />
-                    <p className="text-foreground/90 font-medium leading-relaxed">{suggestion}</p>
-                  </div>
-                ))}
+            <CardContent>
+              <div className="bg-white p-4 rounded-md border text-sm whitespace-pre-wrap leading-relaxed shadow-inner">
+                {result.emailText}
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-accent/30 bg-accent/5 overflow-hidden">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5 text-accent" />
-                Optimized Rewrite
-              </CardTitle>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="gap-2 h-8"
-                onClick={copyToClipboard}
-              >
-                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                {copied ? "Copied" : "Copy"}
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <div className="bg-card p-4 rounded-md border text-sm whitespace-pre-wrap leading-relaxed min-h-[200px] shadow-inner font-body">
-                {result.improved_email}
-              </div>
-            </CardContent>
+          <Card className="bg-amber-50/20 border-amber-200">
+             <CardHeader>
+                <CardTitle className="text-sm uppercase tracking-widest text-amber-700 flex items-center gap-2">
+                   <Lightbulb className="h-4 w-4" /> AI Improvement Suggestions
+                </CardTitle>
+             </CardHeader>
+             <CardContent className="space-y-2">
+                {result.suggestions?.map((s: string, i: number) => (
+                  <div key={i} className="p-2 bg-white border border-amber-100 rounded-md text-xs font-medium flex gap-2">
+                    <span className="text-emerald-500">✔</span> {s}
+                  </div>
+                ))}
+             </CardContent>
           </Card>
         </div>
       </div>

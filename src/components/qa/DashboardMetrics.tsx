@@ -1,7 +1,8 @@
+
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Mail, Video, AlertTriangle, Skull, TrendingUp, CheckCircle2 } from "lucide-react";
+import { Mail, Video, AlertTriangle, ShieldCheck, TrendingUp, XCircle } from "lucide-react";
 
 interface DashboardMetricsProps {
   emails: any[];
@@ -9,74 +10,61 @@ interface DashboardMetricsProps {
 }
 
 export function DashboardMetrics({ emails, meetings }: DashboardMetricsProps) {
-  const calcAvg = (items: any[]) => {
-    if (items.length === 0) return 0;
-    const total = items.reduce((sum, item) => {
-      const scores = Object.values(item.scores) as number[];
-      return sum + (scores.reduce((a, b) => a + b, 0) / scores.length);
-    }, 0);
-    return Math.round((total / items.length) * 10) / 10;
-  };
-
-  const getOverallScore = (audit: any) => {
-    const scores = Object.values(audit.scores) as number[];
-    return scores.reduce((a, b) => a + b, 0) / scores.length;
-  };
-
-  const avgEmail = calcAvg(emails);
-  const avgMeeting = calcAvg(meetings);
+  const all = [...emails, ...meetings];
+  const audited = all.filter(a => a.qaAudit);
   
-  const allAudits = [...emails, ...meetings];
-  const totalAudits = allAudits.length;
+  const totalAudits = all.length;
+  const passCount = audited.filter(a => a.qaAudit.status === 'pass').length;
+  const fatalCount = audited.filter(a => a.qaAudit.isFatalError).length;
   
-  const failures = allAudits.filter(a => getOverallScore(a) < 5).length;
-  const fatalErrors = allAudits.filter(a => getOverallScore(a) < 3).length;
+  const passRate = audited.length > 0 ? Math.round((passCount / audited.length) * 100) : 0;
   
-  const failureRate = totalAudits > 0 ? Math.round((failures / totalAudits) * 100) : 0;
-  const fatalRate = totalAudits > 0 ? Math.round((fatalErrors / totalAudits) * 100) : 0;
+  const avgScore = audited.length > 0 
+    ? Math.round(audited.reduce((acc, curr) => acc + (curr.qaAudit.percentage || 0), 0) / audited.length) 
+    : 0;
 
   const metrics = [
     {
-      title: "Avg Email Score",
-      value: `${avgEmail}/10`,
-      icon: <Mail className="h-4 w-4 text-primary" />,
-      desc: "Based on grammar, tone, & clarity",
+      title: "Avg Quality Score",
+      value: `${avgScore}%`,
+      icon: <TrendingUp className="h-4 w-4 text-emerald-500" />,
+      desc: "Organizational average",
+      color: "border-l-emerald-500"
+    },
+    {
+      title: "Pass Rate",
+      value: `${passRate}%`,
+      icon: <ShieldCheck className="h-4 w-4 text-primary" />,
+      desc: "Based on final QA status",
       color: "border-l-primary"
     },
     {
-      title: "Avg Meeting Score",
-      value: `${avgMeeting}/10`,
-      icon: <Video className="h-4 w-4 text-accent" />,
-      desc: "Productivity & actionability index",
-      color: "border-l-accent"
+      title: "Fatal Error Count",
+      value: fatalCount,
+      icon: <AlertTriangle className="h-4 w-4 text-red-500" />,
+      desc: "Critical policy violations",
+      color: "border-l-red-500"
     },
     {
-      title: "Failure Rate",
-      value: `${failureRate}%`,
-      icon: <AlertTriangle className="h-4 w-4 text-amber-500" />,
-      desc: "Audits with score below 5.0",
+      title: "Pending Audits",
+      value: totalAudits - audited.length,
+      icon: <Mail className="h-4 w-4 text-amber-500" />,
+      desc: "Awaiting QA review",
       color: "border-l-amber-500"
-    },
-    {
-      title: "Fatal Error Rate",
-      value: `${fatalRate}%`,
-      icon: <Skull className="h-4 w-4 text-destructive" />,
-      desc: "Audits with score below 3.0",
-      color: "border-l-destructive"
     }
   ];
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
       {metrics.map((m, i) => (
-        <Card key={i} className={`border-l-4 ${m.color} shadow-sm transition-all hover:shadow-md`}>
+        <Card key={i} className={`border-l-4 ${m.color} shadow-md hover:scale-[1.02] transition-all`}>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">{m.title}</CardTitle>
+            <CardTitle className="text-xs font-bold uppercase text-muted-foreground">{m.title}</CardTitle>
             {m.icon}
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{m.value}</div>
-            <p className="text-xs text-muted-foreground mt-1">{m.desc}</p>
+            <div className="text-3xl font-black">{m.value}</div>
+            <p className="text-[10px] font-medium text-muted-foreground mt-1">{m.desc}</p>
           </CardContent>
         </Card>
       ))}
