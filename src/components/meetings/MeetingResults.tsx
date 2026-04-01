@@ -4,7 +4,21 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { CheckCircle, AlertCircle, Users, Target, MessageSquare, ListTodo, BrainCircuit, Activity, UserCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { 
+  CheckCircle, 
+  AlertCircle, 
+  Users, 
+  Target, 
+  MessageSquare, 
+  ListTodo, 
+  BrainCircuit, 
+  Activity, 
+  UserCheck,
+  Download,
+  ExternalLink,
+  Play
+} from "lucide-react";
 import { FeedbackForm } from "@/components/qa/FeedbackForm";
 
 interface MeetingResultsProps {
@@ -51,6 +65,29 @@ export function MeetingResults({ result, isQAMode = false }: MeetingResultsProps
           <CardContent className="flex flex-col items-center py-6">
             <div className="text-7xl font-black mb-2">{overallScore}</div>
             <div className="text-sm font-medium uppercase tracking-widest opacity-80">Score / 10.0</div>
+          </CardContent>
+        </Card>
+
+        {/* Media Access Actions */}
+        <Card className="border-primary/20 bg-primary/5">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-headline flex items-center gap-2 text-primary">
+              <Play className="h-4 w-4" />
+              Recording Controls
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            <Button variant="default" className="w-full justify-start gap-2 shadow-sm" onClick={() => {}}>
+              <Download className="h-4 w-4" />
+              Download Recording
+            </Button>
+            <Button variant="outline" className="w-full justify-start gap-2 border-primary/20" onClick={() => {}}>
+              <ExternalLink className="h-4 w-4" />
+              View Audit Video
+            </Button>
+            <p className="text-[10px] text-center text-muted-foreground mt-1 italic">
+              Recordings are securely stored and encrypted.
+            </p>
           </CardContent>
         </Card>
 

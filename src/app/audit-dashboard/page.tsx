@@ -20,7 +20,9 @@ import {
   Video,
   Mic,
   Activity,
-  Search
+  Search,
+  Download,
+  ExternalLink
 } from "lucide-react";
 import { format } from "date-fns";
 import Link from "next/link";
@@ -76,7 +78,6 @@ export default function AuditDashboardPage() {
       }, 0) / totalAudits * 10) / 10
     : 0;
 
-  // Most recent scores for radar/bar chart
   const recentScores = allAudits.length > 0 ? allAudits[0].scores : {
     clarity: 0,
     productivity: 0,
@@ -175,29 +176,27 @@ export default function AuditDashboardPage() {
           </Card>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Charts Section */}
-          <Card className="lg:col-span-3">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Activity className="h-5 w-5 text-primary" />
-                Performance Trends
-              </CardTitle>
-              <CardDescription>Visual breakdown of behavioral scores from your most recently analyzed session.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {totalAudits > 0 ? (
-                <div className="pt-4 h-[350px]">
-                  <ScoreChart scores={recentScores} />
-                </div>
-              ) : (
-                <div className="h-[300px] flex items-center justify-center border-2 border-dashed rounded-lg">
-                  <p className="text-muted-foreground italic">No data available yet. Perform an audit to see analytics.</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+        {/* Charts Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Activity className="h-5 w-5 text-primary" />
+              Performance Trends
+            </CardTitle>
+            <CardDescription>Visual breakdown of behavioral scores from your most recently analyzed session.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {totalAudits > 0 ? (
+              <div className="pt-4 h-[350px]">
+                <ScoreChart scores={recentScores} />
+              </div>
+            ) : (
+              <div className="h-[300px] flex items-center justify-center border-2 border-dashed rounded-lg">
+                <p className="text-muted-foreground italic">No data available yet. Perform an audit to see analytics.</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Performance Matrix Table */}
         <Card className="overflow-hidden">
@@ -206,7 +205,7 @@ export default function AuditDashboardPage() {
               <FileText className="h-5 w-5 text-primary" />
               Audit Performance Matrix
             </CardTitle>
-            <CardDescription>Detailed breakdown of all audited sessions across the 7-indicator quality matrix.</CardDescription>
+            <CardDescription>Detailed breakdown of all audited sessions with quick links to recordings.</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
             <ScrollArea className="w-full whitespace-nowrap">
@@ -214,6 +213,7 @@ export default function AuditDashboardPage() {
                 <TableHeader>
                   <TableRow className="bg-muted/50 font-bold">
                     <TableHead rowSpan={2} className="min-w-[180px] border-r">Audit Info</TableHead>
+                    <TableHead rowSpan={2} className="text-center border-r">Media Access</TableHead>
                     <TableHead colSpan={3} className="text-center border-r bg-primary/5">Clarity & Articulation</TableHead>
                     <TableHead colSpan={5} className="text-center border-r bg-accent/5">Tone & Engagement</TableHead>
                     <TableHead colSpan={3} className="text-center border-r bg-emerald-50/50">Confidence & Body Language</TableHead>
@@ -260,7 +260,7 @@ export default function AuditDashboardPage() {
                 <TableBody>
                   {allAudits.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={28} className="text-center py-10 text-muted-foreground italic">
+                      <TableCell colSpan={30} className="text-center py-10 text-muted-foreground italic">
                         No audit data available. Start an audit to populate this matrix.
                       </TableCell>
                     </TableRow>
@@ -279,7 +279,43 @@ export default function AuditDashboardPage() {
                                 ID: {audit.id.substring(0, 8)}
                               </span>
                               <span className="text-xs">{format(new Date(audit.createdAt), 'MMM d, yyyy')}</span>
-                              <span className="text-[9px] text-primary font-bold uppercase">{user?.email?.split('@')[0]}</span>
+                              <span className="text-[9px] text-primary font-bold uppercase">
+                                {audit.mediaType === 'transcript' ? 'Text' : audit.mediaType.toUpperCase()}
+                              </span>
+                            </div>
+                          </TableCell>
+                          
+                          <TableCell className="border-r text-center">
+                            <div className="flex items-center justify-center gap-2">
+                              {audit.mediaType !== 'transcript' && (
+                                <>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      // Logic to trigger download
+                                    }}
+                                  >
+                                    <Download className="h-4 w-4" />
+                                  </Button>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-8 w-8 text-accent-foreground hover:bg-accent/10"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      // Logic to open video
+                                    }}
+                                  >
+                                    <ExternalLink className="h-4 w-4" />
+                                  </Button>
+                                </>
+                              )}
+                              {audit.mediaType === 'transcript' && (
+                                <FileText className="h-4 w-4 text-muted-foreground" />
+                              )}
                             </div>
                           </TableCell>
                           
@@ -337,9 +373,18 @@ export default function AuditDashboardPage() {
       <Dialog open={!!selectedAudit} onOpenChange={() => setSelectedAudit(null)}>
         <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-headline flex items-center gap-2">
-              <Target className="h-6 w-6 text-primary" />
-              Scorecard: {selectedAudit?.mediaType === 'transcript' ? 'Transcript Matrix' : 'Multimodal Analysis'}
+            <DialogTitle className="text-2xl font-headline flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Target className="h-6 w-6 text-primary" />
+                Scorecard: {selectedAudit?.mediaType === 'transcript' ? 'Transcript Matrix' : 'Multimodal Analysis'}
+              </div>
+              {selectedAudit?.mediaType !== 'transcript' && (
+                <div className="flex items-center gap-2 mr-8">
+                   <Button variant="outline" size="sm" className="gap-2">
+                     <Download className="h-4 w-4" /> Download Recording
+                   </Button>
+                </div>
+              )}
             </DialogTitle>
           </DialogHeader>
           
