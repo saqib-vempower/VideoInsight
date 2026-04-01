@@ -9,6 +9,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { getFirestore } from 'firebase-admin/firestore';
 
 const AspectScoreSchema = z.object({
   score: z.number().min(1).max(5).describe("Score for the aspect (1-5)"),
@@ -17,10 +18,15 @@ const AspectScoreSchema = z.object({
 
 const VirtualPresentationAuditInputSchema = z.object({
   mediaDataUri: z.string().describe("Video as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
+  userId: z.string(),
 });
 export type VirtualPresentationAuditInput = z.infer<typeof VirtualPresentationAuditInputSchema>;
 
 const VirtualPresentationAuditOutputSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  createdAt: z.string(),
+  type: z.string(),
   clarityAndArticulation: z.object({
     pronunciation: AspectScoreSchema,
     pacingAndSpeed: AspectScoreSchema,
@@ -129,6 +135,19 @@ const virtualPresentationAuditFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await presentationAuditPrompt(input);
+    
+    if (output) {
+      const db = getFirestore();
+      const auditData = {
+        ...output,
+        userId: input.userId,
+        createdAt: new Date().toISOString(),
+        type: 'virtual-presentation',
+      };
+      const docRef = await db.collection('audits').add(auditData);
+      return { ...auditData, id: docRef.id };
+    }
+
     return output!;
   }
 );

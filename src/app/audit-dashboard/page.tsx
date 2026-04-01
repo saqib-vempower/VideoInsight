@@ -17,7 +17,8 @@ import {
   FileText,
   Download,
   ExternalLink,
-  Activity
+  Activity,
+  Award
 } from "lucide-react";
 import { format } from "date-fns";
 import Link from "next/link";
@@ -67,9 +68,8 @@ export default function AuditDashboardPage() {
   const totalAudits = allAudits.length;
   const avgScore = totalAudits > 0 
     ? Math.round(allAudits.reduce((acc, curr) => {
-        const scores = Object.values(curr.scores || {}) as number[];
-        const avg = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
-        return acc + avg;
+        const score = curr.fullMatrixResult?.totalOverallScore || 0;
+        return acc + score;
       }, 0) / totalAudits * 10) / 10
     : 0;
 
@@ -175,6 +175,12 @@ export default function AuditDashboardPage() {
                 <TableHeader>
                   <TableRow className="bg-muted/50 font-bold">
                     <TableHead rowSpan={2} className="min-w-[180px] border-r">Audit Info</TableHead>
+                    <TableHead rowSpan={2} className="text-center border-r font-black text-primary bg-primary/5">
+                      <div className="flex flex-col items-center gap-1">
+                        <Award className="h-4 w-4" />
+                        Total Score
+                      </div>
+                    </TableHead>
                     <TableHead rowSpan={2} className="text-center border-r">Media Access</TableHead>
                     <TableHead colSpan={3} className="text-center border-r bg-primary/5">Clarity & Articulation</TableHead>
                     <TableHead colSpan={5} className="text-center border-r bg-accent/5">Tone & Engagement</TableHead>
@@ -238,6 +244,10 @@ export default function AuditDashboardPage() {
                                 {audit.mediaType === 'transcript' ? 'Text' : audit.mediaType.toUpperCase()}
                               </span>
                             </div>
+                          </TableCell>
+
+                          <TableCell className="border-r text-center font-black text-lg text-primary bg-primary/5">
+                            {m?.totalOverallScore ? Math.round(m.totalOverallScore * 10) / 10 : "-"}
                           </TableCell>
                           
                           <TableCell className="border-r text-center">
@@ -327,7 +337,8 @@ export default function AuditDashboardPage() {
                   behavioral_insights: selectedAudit.behavioralInsights,
                   summary: selectedAudit.summary,
                   action_items: selectedAudit.actionItems,
-                  qaFeedback: selectedAudit.qaAudit
+                  qaFeedback: selectedAudit.qaAudit,
+                  fullMatrixResult: selectedAudit.fullMatrixResult
                 }} />
               )}
             </div>
