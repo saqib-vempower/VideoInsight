@@ -26,10 +26,11 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const selectedFile = e.target.files[0];
-      if (selectedFile.size > 200 * 1024 * 1024) {
+      // Updated limit to 50MB
+      if (selectedFile.size > 50 * 1024 * 1024) {
         toast({
           title: "File too large",
-          description: "Please upload a file smaller than 200MB.",
+          description: "Please upload a file smaller than 50MB for optimal analysis.",
           variant: "destructive",
         });
         return;
@@ -112,7 +113,7 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
               <span className="text-sm font-medium">
                 {file ? file.name : `Click to upload ${type} file`}
               </span>
-              <span className="text-xs text-muted-foreground">Supports high-res media (Max 200MB)</span>
+              <span className="text-xs text-muted-foreground">Supports high-res media (Max 50MB)</span>
             </div>
           </Label>
           <Input 
