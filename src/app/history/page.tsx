@@ -3,13 +3,12 @@
 import { useState } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { useUser, useFirestore, useMemoFirebase, useCollection, deleteDocumentNonBlocking } from "@/firebase";
-import { collection, query, orderBy, doc } from "firebase/firestore";
+import { collection, query, orderBy, doc, where } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Calendar, ChevronRight, FileSearch, Mail, Video, Mic, Clock, ShieldAlert, ShieldCheck, Shield, Trash2, FileText } from "lucide-react";
+import { Loader2, Calendar, ChevronRight, FileSearch, Video, Mic, Clock, Trash2, FileText } from "lucide-react";
 import { format } from "date-fns";
-import { ResultsDisplay } from "@/components/dashboard/ResultsDisplay";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
 import { TranscriptResults } from "@/components/meetings/TranscriptResults";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -23,36 +22,26 @@ export default function HistoryPage() {
   const [selectedAudit, setSelectedAudit] = useState<any>(null);
   const [auditToDelete, setAuditToDelete] = useState<any>(null);
 
-  // Email Audits Query (Legacy/Optional now)
-  const emailAuditsQuery = useMemoFirebase(() => {
+  const auditsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
-      collection(firestore, "users", user.uid, "emailAudits"),
+      collection(firestore, "audits"),
+      where("userId", "==", user.uid),
       orderBy("createdAt", "desc")
     );
   }, [firestore, user]);
 
-  // Meeting/Media/Transcript Audits Query
-  const meetingAuditsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return query(
-      collection(firestore, "users", user.uid, "meetingAudits"),
-      orderBy("createdAt", "desc")
-    );
-  }, [firestore, user]);
-
-  const { data: emailAudits, isLoading: emailsLoading } = useCollection(emailAuditsQuery);
-  const { data: meetingAudits, isLoading: meetingsLoading } = useCollection(meetingAuditsQuery);
+  const { data: audits, isLoading } = useCollection(auditsQuery);
 
   if (isUserLoading) return null;
 
-  const allAudits = [
-    ...(emailAudits || []).map(a => ({ ...a, type: 'email' })),
-    ...(meetingAudits || []).map(a => ({ ...a, type: a.mediaType === 'transcript' ? 'transcript' : 'meeting' }))
-  ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const allAudits = (audits || []).map(a => ({
+    ...a,
+    type: a.mediaType === 'transcript' ? 'transcript' : 'meeting'
+  }));
 
   const getOverallScore = (audit: any) => {
-    if (audit.type === 'transcript' && audit.fullMatrixResult) {
+    if (audit.mediaType === 'transcript' && audit.fullMatrixResult) {
         return Math.round(audit.fullMatrixResult.totalOverallScore * 10) / 10;
     }
     const scores = Object.values(audit.scores || {}) as number[];
@@ -62,20 +51,14 @@ export default function HistoryPage() {
 
   const handleDelete = () => {
     if (!auditToDelete || !firestore || !user) return;
-
-    const collectionName = auditToDelete.type === 'email' ? 'emailAudits' : 'meetingAudits';
-    const auditRef = doc(firestore, "users", user.uid, collectionName, auditToDelete.id);
-
+    const auditRef = doc(firestore, "audits", auditToDelete.id);
     deleteDocumentNonBlocking(auditRef);
     setAuditToDelete(null);
-
     toast({
       title: "Audit Deleted",
       description: "The audit report has been permanently removed.",
     });
   };
-
-  const isLoading = emailsLoading || meetingsLoading;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -109,7 +92,7 @@ export default function HistoryPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {allAudits.map((audit) => (
-              <Card key={`${audit.type}-${audit.id}`} className="hover:shadow-md transition-shadow group relative overflow-hidden">
+              <Card key={audit.id} className="hover:shadow-md transition-shadow group relative overflow-hidden">
                 <div className={`absolute top-0 left-0 w-1 h-full ${audit.type === 'transcript' ? 'bg-primary' : 'bg-accent'}`} />
                 <CardHeader className="pb-2">
                   <div className="flex justify-between items-start">
@@ -121,13 +104,11 @@ export default function HistoryPage() {
                       <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                         {audit.type === 'transcript' ? (
                           <><FileText className="h-3 w-3" /> Transcript Audit</>
-                        ) : audit.type === 'meeting' ? (
+                        ) : (
                           <>
                             {audit.mediaType === 'video' ? <Video className="h-3 w-3" /> : <Mic className="h-3 w-3" />}
                             Media Audit
                           </>
-                        ) : (
-                          <><Mail className="h-3 w-3" /> Email Audit</>
                         )}
                       </div>
                     </div>
@@ -141,10 +122,7 @@ export default function HistoryPage() {
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-opacity"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setAuditToDelete(audit);
-                        }}
+                        onClick={(e) => { e.stopPropagation(); setAuditToDelete(audit); }}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -173,13 +151,12 @@ export default function HistoryPage() {
         )}
       </main>
 
-      {/* Delete Confirmation Dialog */}
       <AlertDialog open={!!auditToDelete} onOpenChange={(open) => !open && setAuditToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete the selected {auditToDelete?.type} audit report. This action cannot be undone.
+              This will permanently delete the selected audit report. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -191,7 +168,6 @@ export default function HistoryPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* View Details Dialog */}
       <Dialog open={!!selectedAudit} onOpenChange={() => setSelectedAudit(null)}>
         <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -215,15 +191,6 @@ export default function HistoryPage() {
             <div className="mt-6">
               {selectedAudit.type === 'transcript' ? (
                 <TranscriptResults result={selectedAudit.fullMatrixResult} />
-              ) : selectedAudit.type === 'email' ? (
-                <ResultsDisplay result={{
-                  scores: selectedAudit.scores,
-                  spam_risk: selectedAudit.spamRisk,
-                  issues_detected: selectedAudit.issuesDetected,
-                  suggestions: selectedAudit.suggestions,
-                  improved_email: selectedAudit.improvedEmail,
-                  emailText: selectedAudit.emailText
-                }} />
               ) : (
                 <MeetingResults result={{
                   scores: selectedAudit.scores,

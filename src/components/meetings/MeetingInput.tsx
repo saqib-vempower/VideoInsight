@@ -55,9 +55,10 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
         mediaType: type
       });
 
-      // Save to Firestore using unified matrix structure
-      addDoc(collection(firestore, "users", user.uid, "meetingAudits"), {
+      // Save to centralized 'audits' collection
+      addDoc(collection(firestore, "audits"), {
         userId: user.uid,
+        userEmail: user.email,
         mediaType: type,
         fullMatrixResult: result,
         scores: {

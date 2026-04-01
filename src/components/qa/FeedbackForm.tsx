@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -9,9 +8,8 @@ import { Label } from "@/components/ui/label";
 import { useUser, useFirestore } from "@/firebase";
 import { doc, updateDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
-import { MessageSquare, Save, Loader2, AlertCircle, Sparkles, AlertTriangle } from "lucide-react";
+import { Save, Loader2, AlertCircle, Sparkles, AlertTriangle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 
 interface FeedbackFormProps {
@@ -27,7 +25,6 @@ export function FeedbackForm({ auditId, userId, type, existingFeedback }: Feedba
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  // Form State
   const [isFatal, setIsFatal] = useState(existingFeedback?.isFatalError || false);
   const [fatalReason, setFatalReason] = useState(existingFeedback?.fatalErrorReason || "");
   const [scores, setScores] = useState(existingFeedback?.scores || (type === 'email' ? {
@@ -49,10 +46,8 @@ export function FeedbackForm({ auditId, userId, type, existingFeedback }: Feedba
     setLoading(true);
 
     try {
-      const collectionName = type === 'email' ? 'emailAudits' : 'meetingAudits';
-      const auditRef = doc(firestore, "users", userId, collectionName, auditId);
+      const auditRef = doc(firestore, "audits", auditId);
 
-      // Calculate total status
       const totalScore = Object.values(scores).reduce((a: any, b: any) => a + b, 0) as number;
       const maxScore = Object.keys(scores).length * 5;
       const percentage = Math.round((totalScore / maxScore) * 100);

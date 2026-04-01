@@ -28,11 +28,11 @@ export function TranscriptInput({ onResult }: TranscriptInputProps) {
     try {
       const result = await auditTranscript({ transcriptText: text });
 
-      // Save to Firestore (using a common structure for history)
-      addDoc(collection(firestore, "users", user.uid, "meetingAudits"), {
+      // Save to centralized 'audits' collection
+      addDoc(collection(firestore, "audits"), {
         userId: user.uid,
+        userEmail: user.email,
         mediaType: 'transcript',
-        // Map matrix scores for common display if needed, or store full structure
         scores: {
           clarity: result.clarityAndArticulation.overallCategory === "Excellent" ? 10 : result.clarityAndArticulation.overallCategory === "Good" ? 8 : 5,
           productivity: result.knowledgeAndExpertise.overallCategory === "Excellent" ? 10 : 7,
@@ -40,7 +40,7 @@ export function TranscriptInput({ onResult }: TranscriptInputProps) {
           actionability: result.clarificationsAndFollowUps.overallCategory === "Excellent" ? 10 : 7,
           tone: result.toneAndEngagement.appropriateTone.score * 2,
         },
-        fullMatrixResult: result, // Store the detailed matrix
+        fullMatrixResult: result,
         summary: result.summary.keyStrengths,
         actionItems: [result.summary.areasOfImprovement],
         transcriptText: text,
