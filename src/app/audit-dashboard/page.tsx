@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -13,23 +12,18 @@ import {
   History, 
   Calendar, 
   ArrowLeft, 
-  ChevronRight, 
   Target, 
   TrendingUp,
   FileText,
-  Video,
-  Mic,
-  Activity,
-  Search,
   Download,
-  ExternalLink
+  ExternalLink,
+  Activity
 } from "lucide-react";
 import { format } from "date-fns";
 import Link from "next/link";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
 import { TranscriptResults } from "@/components/meetings/TranscriptResults";
-import { ScoreChart } from "@/components/dashboard/ScoreChart";
 import { 
   Table, 
   TableBody, 
@@ -77,15 +71,6 @@ export default function AuditDashboardPage() {
         return acc + avg;
       }, 0) / totalAudits * 10) / 10
     : 0;
-
-  const recentScores = allAudits.length > 0 ? allAudits[0].scores : {
-    clarity: 0,
-    productivity: 0,
-    participation: 0,
-    actionability: 0,
-    tone: 0,
-    structure: 0
-  };
 
   const renderMatrixScore = (value: any) => {
     if (value === undefined || value === null) return "-";
@@ -175,28 +160,6 @@ export default function AuditDashboardPage() {
             </CardContent>
           </Card>
         </div>
-
-        {/* Charts Section */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Activity className="h-5 w-5 text-primary" />
-              Performance Trends
-            </CardTitle>
-            <CardDescription>Visual breakdown of behavioral scores from your most recently analyzed session.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {totalAudits > 0 ? (
-              <div className="pt-4 h-[350px]">
-                <ScoreChart scores={recentScores} />
-              </div>
-            ) : (
-              <div className="h-[300px] flex items-center justify-center border-2 border-dashed rounded-lg">
-                <p className="text-muted-foreground italic">No data available yet. Perform an audit to see analytics.</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
 
         {/* Performance Matrix Table */}
         <Card className="overflow-hidden">
