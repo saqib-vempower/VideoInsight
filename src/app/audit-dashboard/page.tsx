@@ -7,8 +7,6 @@ import { useUser, useFirestore, useMemoFirebase, useCollection } from "@/firebas
 import { collection, query, orderBy } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { 
   Loader2, 
   BarChart3, 
@@ -21,7 +19,8 @@ import {
   FileText,
   Video,
   Mic,
-  Activity
+  Activity,
+  Search
 } from "lucide-react";
 import { format } from "date-fns";
 import Link from "next/link";
@@ -29,6 +28,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { MeetingResults } from "@/components/meetings/MeetingResults";
 import { TranscriptResults } from "@/components/meetings/TranscriptResults";
 import { ScoreChart } from "@/components/dashboard/ScoreChart";
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
 export default function AuditDashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -78,8 +86,14 @@ export default function AuditDashboardPage() {
     structure: 0
   };
 
+  const renderMatrixScore = (value: any) => {
+    if (value === undefined || value === null) return "-";
+    if (typeof value === 'object' && 'score' in value) return value.score;
+    return value;
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="min-h-screen flex flex-col bg-background text-foreground">
       <Navbar />
       <main className="flex-1 container mx-auto px-6 py-8 space-y-8">
         <header className="flex flex-col md:flex-row justify-between items-start gap-4">
@@ -92,7 +106,7 @@ export default function AuditDashboardPage() {
               </Link>
               <h1 className="text-3xl font-headline font-black text-primary">Audit Analytics Dashboard</h1>
             </div>
-            <p className="text-muted-foreground">Comprehensive overview of your professional communication quality and historical scorecards.</p>
+            <p className="text-muted-foreground">Comprehensive overview of your professional communication quality and historical performance matrix.</p>
           </div>
           <div className="flex gap-2">
             <Link href="/history">
@@ -163,17 +177,17 @@ export default function AuditDashboardPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Charts Section */}
-          <Card className="lg:col-span-2">
+          <Card className="lg:col-span-3">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Activity className="h-5 w-5 text-primary" />
-                Latest Audit Benchmarks
+                Performance Trends
               </CardTitle>
-              <CardDescription>Visual breakdown of the most recently analyzed session.</CardDescription>
+              <CardDescription>Visual breakdown of behavioral scores from your most recently analyzed session.</CardDescription>
             </CardHeader>
             <CardContent>
               {totalAudits > 0 ? (
-                <div className="pt-4">
+                <div className="pt-4 h-[350px]">
                   <ScoreChart scores={recentScores} />
                 </div>
               ) : (
@@ -183,54 +197,140 @@ export default function AuditDashboardPage() {
               )}
             </CardContent>
           </Card>
-
-          {/* Audit Data Table */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5 text-primary" />
-                Audit Log
-              </CardTitle>
-              <CardDescription>Quick access to individual scorecards.</CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="max-h-[450px] overflow-y-auto divide-y">
-                {allAudits.length === 0 ? (
-                  <div className="p-8 text-center text-muted-foreground text-sm">No audits found.</div>
-                ) : (
-                  allAudits.map((audit) => (
-                    <div 
-                      key={audit.id} 
-                      className="p-4 hover:bg-muted/50 transition-colors flex items-center justify-between group cursor-pointer"
-                      onClick={() => setSelectedAudit(audit)}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className={`p-2 rounded-lg ${audit.mediaType === 'transcript' ? 'bg-primary/10 text-primary' : 'bg-accent/10 text-accent-foreground'}`}>
-                          {audit.mediaType === 'transcript' ? <FileText className="h-4 w-4" /> : (audit.mediaType === 'video' ? <Video className="h-4 w-4" /> : <Mic className="h-4 w-4" />)}
-                        </div>
-                        <div>
-                          <p className="font-bold text-xs uppercase tracking-tighter truncate max-w-[120px]">
-                            {audit.mediaType === 'transcript' ? 'Transcript' : 'Media Scan'}
-                          </p>
-                          <p className="text-[10px] text-muted-foreground">{format(new Date(audit.createdAt), 'MMM d, h:mm a')}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <div className="text-right">
-                          <p className="text-sm font-black text-primary">
-                            {Math.round(Object.values(audit.scores || {}).reduce((a: any, b: any) => a + b, 0) / (Object.keys(audit.scores || {}).length || 1) * 10) / 10}
-                          </p>
-                          <p className="text-[8px] uppercase font-bold text-muted-foreground">Score</p>
-                        </div>
-                        <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:translate-x-1 transition-transform" />
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </CardContent>
-          </Card>
         </div>
+
+        {/* Performance Matrix Table */}
+        <Card className="overflow-hidden">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="h-5 w-5 text-primary" />
+              Audit Performance Matrix
+            </CardTitle>
+            <CardDescription>Detailed breakdown of all audited sessions across the 7-indicator quality matrix.</CardDescription>
+          </CardHeader>
+          <CardContent className="p-0">
+            <ScrollArea className="w-full whitespace-nowrap">
+              <Table className="border-collapse">
+                <TableHeader>
+                  <TableRow className="bg-muted/50 font-bold">
+                    <TableHead rowSpan={2} className="min-w-[180px] border-r">Audit Info</TableHead>
+                    <TableHead colSpan={3} className="text-center border-r bg-primary/5">Clarity & Articulation</TableHead>
+                    <TableHead colSpan={5} className="text-center border-r bg-accent/5">Tone & Engagement</TableHead>
+                    <TableHead colSpan={3} className="text-center border-r bg-emerald-50/50">Confidence & Body Language</TableHead>
+                    <TableHead colSpan={4} className="text-center border-r bg-blue-50/50">Knowledge & Expertise</TableHead>
+                    <TableHead colSpan={3} className="text-center border-r bg-amber-50/50">Feedback Mechanism</TableHead>
+                    <TableHead colSpan={4} className="text-center border-r bg-purple-50/50">Clarifications & Follow-ups</TableHead>
+                    <TableHead colSpan={3} className="text-center bg-muted/30">Timing</TableHead>
+                  </TableRow>
+                  <TableRow className="bg-muted/20 text-[10px] uppercase tracking-tighter">
+                    {/* Clarity */}
+                    <TableHead className="border-r">Pronunciation</TableHead>
+                    <TableHead className="border-r">Pacing</TableHead>
+                    <TableHead className="border-r">Simple Lang</TableHead>
+                    {/* Tone */}
+                    <TableHead className="border-r">Connection</TableHead>
+                    <TableHead className="border-r">Energy</TableHead>
+                    <TableHead className="border-r">Participation</TableHead>
+                    <TableHead className="border-r">Interactive</TableHead>
+                    <TableHead className="border-r">Appr Tone</TableHead>
+                    {/* Body Language */}
+                    <TableHead className="border-r">Posture</TableHead>
+                    <TableHead className="border-r">Eye Contact</TableHead>
+                    <TableHead className="border-r">Gestures</TableHead>
+                    {/* Expertise */}
+                    <TableHead className="border-r">Understanding</TableHead>
+                    <TableHead className="border-r">Explanations</TableHead>
+                    <TableHead className="border-r">Queries</TableHead>
+                    <TableHead className="border-r">Answering</TableHead>
+                    {/* Feedback */}
+                    <TableHead className="border-r">Final FB</TableHead>
+                    <TableHead className="border-r">Timely FU</TableHead>
+                    <TableHead className="border-r">Real-time FB</TableHead>
+                    {/* Clarifications */}
+                    <TableHead className="border-r">Enc. Qs</TableHead>
+                    <TableHead className="border-r">Next Steps</TableHead>
+                    <TableHead className="border-r">Concise Resp</TableHead>
+                    <TableHead className="border-r">Key Points</TableHead>
+                    {/* Timing */}
+                    <TableHead className="border-r">Interaction</TableHead>
+                    <TableHead className="border-r">Joining</TableHead>
+                    <TableHead>Ending</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {allAudits.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={28} className="text-center py-10 text-muted-foreground italic">
+                        No audit data available. Start an audit to populate this matrix.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    allAudits.map((audit) => {
+                      const m = audit.fullMatrixResult;
+                      return (
+                        <TableRow 
+                          key={audit.id} 
+                          className="hover:bg-muted/30 cursor-pointer transition-colors"
+                          onClick={() => setSelectedAudit(audit)}
+                        >
+                          <TableCell className="border-r font-medium">
+                            <div className="flex flex-col gap-0.5">
+                              <span className="text-[10px] text-muted-foreground uppercase font-black tracking-tighter">
+                                ID: {audit.id.substring(0, 8)}
+                              </span>
+                              <span className="text-xs">{format(new Date(audit.createdAt), 'MMM d, yyyy')}</span>
+                              <span className="text-[9px] text-primary font-bold uppercase">{user?.email?.split('@')[0]}</span>
+                            </div>
+                          </TableCell>
+                          
+                          {/* Clarity & Articulation */}
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.clarityAndArticulation?.pronunciation)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.clarityAndArticulation?.pacingAndSpeed)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.clarityAndArticulation?.simpleAndConciseLanguage)}</TableCell>
+                          
+                          {/* Tone & Engagement */}
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.toneAndEngagement?.audienceConnection)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.toneAndEngagement?.energyAndEnthusiasm)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.toneAndEngagement?.encouragingParticipation)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.toneAndEngagement?.interactiveContent)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.toneAndEngagement?.appropriateTone)}</TableCell>
+
+                          {/* Body Language */}
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.confidenceAndBodyLanguage?.posture)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.confidenceAndBodyLanguage?.eyeContact)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.confidenceAndBodyLanguage?.gestures)}</TableCell>
+
+                          {/* Expertise */}
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.knowledgeAndExpertise?.depthOfUnderstanding)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.knowledgeAndExpertise?.clearExplanations)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.knowledgeAndExpertise?.properQueryManagement)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.knowledgeAndExpertise?.abilityToAnswerQuestions)}</TableCell>
+
+                          {/* Feedback */}
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.feedbackMechanism?.finalFeedback)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.feedbackMechanism?.timelyFollowUp)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.feedbackMechanism?.realTimeFeedback)}</TableCell>
+
+                          {/* Clarifications */}
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.clarificationsAndFollowUps?.encouragingQuestions)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.clarificationsAndFollowUps?.providingNextSteps)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.clarificationsAndFollowUps?.clearAndConciseResponses)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.clarificationsAndFollowUps?.revisitKeyPoints)}</TableCell>
+
+                          {/* Timing */}
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.timing?.timeForInteraction)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.timing?.joiningOnTime)}</TableCell>
+                          <TableCell className="text-center">{renderMatrixScore(m?.timing?.endingOnTime)}</TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+              <ScrollBar orientation="horizontal" />
+            </ScrollArea>
+          </CardContent>
+        </Card>
       </main>
 
       {/* Scorecard Dialog */}
