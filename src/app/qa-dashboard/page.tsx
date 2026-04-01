@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useReducer } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from "@/firebase";
 import { collectionGroup, query, orderBy, limit, doc, collection } from "firebase/firestore";
@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { 
   Loader2, 
   BarChart3, 
@@ -30,15 +30,28 @@ import {
 import { format } from "date-fns";
 import { DashboardMetrics } from "@/components/qa/DashboardMetrics";
 import { PerformanceCharts } from "@/components/qa/PerformanceCharts";
-import { FeedbackForm } from "@/components/qa/FeedbackForm";
+import { IssueReportForm } from "@/components/qa/IssueReportForm";
 import { ResultsDisplay } from "@/components/dashboard/ResultsDisplay";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
+
+const initialState = { selectedAudit: null, isReportFormOpen: false };
+
+function reducer(state, action) {
+  switch (action.type) {
+    case 'SET_AUDIT':
+      return { ...state, selectedAudit: action.payload };
+    case 'TOGGLE_REPORT_FORM':
+      return { ...state, isReportFormOpen: !state.isReportFormOpen };
+    default:
+      return state;
+  }
+}
 
 export default function QADashboardPage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
-  const [selectedAudit, setSelectedAudit] = useState<any>(null);
+  const [state, dispatch] = useReducer(reducer, initialState);
   const [activeTab, setActiveTab] = useState("overview");
 
   const userProfileRef = useMemoFirebase(() => {
@@ -63,16 +76,22 @@ export default function QADashboardPage() {
     return query(collection(firestore, "users"), limit(50));
   }, [firestore, user, profile, isProfileLoading]);
 
-  const { data: emails, isLoading: emailsLoading } = useCollection(emailAuditsQuery);
-  const { data: meetings, isLoading: meetingsLoading } = useCollection(meetingAuditsQuery);
-  const { data: allUsers, isLoading: usersLoading } = useCollection(usersQuery);
+  const issuesQuery = useMemoFirebase(() => {
+    if (!firestore || !user || isProfileLoading || !profile || !['qa', 'admin'].includes(profile.role)) return null;
+    return query(collection(firestore, "issues"), orderBy("createdAt", "desc"));
+  }, [firestore, user, profile, isProfileLoading]);
+
+  const { data: emails, isLoading: emailsLoading, error: emailsError } = useCollection(emailAuditsQuery);
+  const { data: meetings, isLoading: meetingsLoading, error: meetingsError } = useCollection(meetingAuditsQuery);
+  const { data: allUsers, isLoading: usersLoading, error: usersError } = useCollection(usersQuery);
+  const { data: issues, isLoading: issuesLoading, error: issuesError, forceUpdate: forceIssuesUpdate } = useCollection(issuesQuery);
 
   useEffect(() => {
     if (!isUserLoading && !user) router.push("/login");
     if (!isProfileLoading && profile && !['qa', 'admin'].includes(profile.role)) router.push("/dashboard");
   }, [user, isUserLoading, profile, isProfileLoading, router]);
 
-  if (isUserLoading || isProfileLoading || (profile && (emailsLoading || meetingsLoading))) {
+  if (isUserLoading || isProfileLoading || (profile && (emailsLoading || meetingsLoading || usersLoading || issuesLoading))) {
     return (
       <div className="min-h-screen flex flex-col bg-background">
         <Navbar />
@@ -117,9 +136,9 @@ export default function QADashboardPage() {
             <TabsTrigger value="issues">Issue Tracker</TabsTrigger>
           </TabsList>
 
+          {/* Overview Tab */}
           <TabsContent value="overview" className="space-y-8 animate-in fade-in duration-500">
-            <DashboardMetrics emails={emails || []} meetings={meetings || []} />
-            
+             <DashboardMetrics emails={emails || []} meetings={meetings || []} />
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-2 space-y-6">
                 <Card>
@@ -151,7 +170,7 @@ export default function QADashboardPage() {
                             ) : (
                               <Badge variant="secondary" className="bg-amber-100 text-amber-700">Needs Review</Badge>
                             )}
-                            <Button variant="ghost" size="sm" onClick={() => setSelectedAudit(audit)}>
+                            <Button variant="ghost" size="sm" onClick={() => dispatch({ type: 'SET_AUDIT', payload: audit })}>
                               Audit <ChevronRight className="h-4 w-4 ml-1" />
                             </Button>
                           </div>
@@ -161,9 +180,8 @@ export default function QADashboardPage() {
                   </CardContent>
                 </Card>
               </div>
-
               <div className="space-y-6">
-                <Card className="bg-primary/5 border-primary/20">
+                 <Card className="bg-primary/5 border-primary/20">
                   <CardHeader>
                     <CardTitle className="text-lg flex items-center gap-2">
                       <TrendingUp className="h-5 w-5 text-primary" />
@@ -174,7 +192,6 @@ export default function QADashboardPage() {
                     <PerformanceCharts emails={emails || []} meetings={meetings || []} type="trend" />
                   </CardContent>
                 </Card>
-
                 <Card className="border-emerald-200">
                   <CardHeader>
                     <CardTitle className="text-lg flex items-center gap-2 text-emerald-700">
@@ -193,6 +210,7 @@ export default function QADashboardPage() {
             </div>
           </TabsContent>
 
+          {/* Performance Tab */}
           <TabsContent value="performance" className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <Card>
@@ -226,8 +244,9 @@ export default function QADashboardPage() {
             </div>
           </TabsContent>
 
+          {/* Training Tab */}
           <TabsContent value="training" className="space-y-6">
-            <Card>
+             <Card>
               <CardHeader>
                 <CardTitle>Team Training & Clearance Status</CardTitle>
                 <CardDescription>Monitor clearance for production-ready agents.</CardDescription>
@@ -269,6 +288,7 @@ export default function QADashboardPage() {
             </Card>
           </TabsContent>
 
+          {/* Issues Tab */}
           <TabsContent value="issues" className="space-y-6">
              <Card className="border-dashed">
                 <CardHeader>
@@ -279,59 +299,76 @@ export default function QADashboardPage() {
                   <CardDescription>Identify and track systemic communication problems across the organization.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="p-4 bg-muted/30 rounded-lg border border-muted-foreground/10 space-y-2">
-                    <div className="flex justify-between">
-                      <p className="font-bold text-sm">Issue: Agents not using standard disclaimers</p>
-                      <Badge variant="outline" className="text-amber-600 border-amber-200">OPEN</Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground">Recommendation: Update the onboarding training slides for Compliance Module.</p>
-                    <p className="text-[10px] italic text-muted-foreground">Reported by QA Manager Rishu</p>
+                  <div className="divide-y">
+                    {issues?.map(issue => (
+                      <div key={issue.id} className="p-4 bg-muted/30 rounded-lg border border-muted-foreground/10 space-y-2">
+                        <div className="flex justify-between">
+                          <p className="font-bold text-sm">{issue.title}</p>
+                          <Badge variant="outline" className={issue.status === 'open' ? "text-amber-600 border-amber-200" : "text-emerald-600 border-emerald-200"}>{issue.status.toUpperCase()}</Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground">{issue.description}</p>
+                        <p className="text-[10px] italic text-muted-foreground">Reported by {issue.reportedByEmail} on {format(new Date(issue.createdAt), 'MMM d, yyyy')}</p>
+                      </div>
+                    ))}
                   </div>
-                  <Button className="w-full">Report New Process Issue</Button>
+                  <Dialog open={state.isReportFormOpen} onOpenChange={() => dispatch({ type: 'TOGGLE_REPORT_FORM' })}>
+                    <DialogTrigger asChild>
+                      <Button className="w-full">Report New Process Issue</Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Report a New Process Issue</DialogTitle>
+                      </DialogHeader>
+                      <IssueReportForm 
+                        onIssueReported={forceIssuesUpdate}
+                        closeDialog={() => dispatch({ type: 'TOGGLE_REPORT_FORM' })}
+                      />
+                    </DialogContent>
+                  </Dialog>
                 </CardContent>
              </Card>
           </TabsContent>
         </Tabs>
       </main>
 
-      <Dialog open={!!selectedAudit} onOpenChange={() => setSelectedAudit(null)}>
+      <Dialog open={!!state.selectedAudit} onOpenChange={() => dispatch({ type: 'SET_AUDIT', payload: null })}>
         <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-2xl font-headline">
               <MessageCircle className="h-6 w-6 text-primary" />
-              Quality Evaluation: Agent {selectedAudit?.userId?.substring(0, 8) || 'Unknown'}...
+              Quality Evaluation: Agent {state.selectedAudit?.userId?.substring(0, 8) || 'Unknown'}...
             </DialogTitle>
           </DialogHeader>
           
-          {selectedAudit && (
+          {state.selectedAudit && (
             <div className="mt-4">
-              {selectedAudit.type === 'email' ? (
+              {state.selectedAudit.type === 'email' ? (
                 <ResultsDisplay 
                   isQAMode={true}
                   result={{
-                    id: selectedAudit.id,
-                    userId: selectedAudit.userId,
-                    scores: selectedAudit.scores || selectedAudit.aiScores,
-                    spam_risk: selectedAudit.spamRisk || { is_spam: false, risk_level: 'low', reasons: [] },
-                    issues_detected: selectedAudit.issuesDetected || [],
-                    suggestions: selectedAudit.suggestions || [],
-                    improved_email: selectedAudit.improvedEmail || selectedAudit.emailText,
-                    qaFeedback: selectedAudit.qaAudit,
-                    emailText: selectedAudit.emailText
+                    id: state.selectedAudit.id,
+                    userId: state.selectedAudit.userId,
+                    scores: state.selectedAudit.scores || state.selectedAudit.aiScores,
+                    spam_risk: state.selectedAudit.spamRisk || { is_spam: false, risk_level: 'low', reasons: [] },
+                    issues_detected: state.selectedAudit.issuesDetected || [],
+                    suggestions: state.selectedAudit.suggestions || [],
+                    improved_email: state.selectedAudit.improvedEmail || state.selectedAudit.emailText,
+                    qaFeedback: state.selectedAudit.qaAudit,
+                    emailText: state.selectedAudit.emailText
                   }} 
                 />
               ) : (
                 <MeetingResults 
                   isQAMode={true}
                   result={{
-                    id: selectedAudit.id,
-                    userId: selectedAudit.userId,
-                    scores: selectedAudit.scores,
-                    issues_detected: selectedAudit.issuesDetected || [],
-                    behavioral_insights: selectedAudit.behavioralInsights || [],
-                    summary: selectedAudit.summary,
-                    action_items: selectedAudit.actionItems || [],
-                    qaFeedback: selectedAudit.qaAudit
+                    id: state.selectedAudit.id,
+                    userId: state.selectedAudit.userId,
+                    scores: state.selectedAudit.scores,
+                    issues_detected: state.selectedAudit.issuesDetected || [],
+                    behavioral_insights: state.selectedAudit.behavioralInsights || [],
+                    summary: state.selectedAudit.summary,
+                    action_items: state.selectedAudit.actionItems || [],
+                    qaFeedback: state.selectedAudit.qaAudit
                   }} 
                 />
               )}

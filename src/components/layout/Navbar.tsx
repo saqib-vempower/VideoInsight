@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -6,7 +5,7 @@ import { useUser, useAuth, useFirestore, useMemoFirebase, useDoc } from "@/fireb
 import { signOut } from "firebase/auth";
 import { Button } from "@/components/ui/button";
 import { doc } from "firebase/firestore";
-import { Mail, History, LogOut, LayoutDashboard, Video, BarChart3, Loader2 } from "lucide-react";
+import { History, LogOut, LayoutDashboard, Video, BarChart3, Loader2, ShieldCheck, PlayCircle } from "lucide-react";
 
 export function Navbar() {
   const { user, isUserLoading } = useUser();
@@ -20,13 +19,14 @@ export function Navbar() {
   
   const { data: profile, isLoading: isProfileLoading } = useDoc(userProfileRef);
 
-  const isQAOrAdmin = profile && (profile.role === 'qa' || profile.role === 'admin');
+  const isQA = profile && profile.role === 'qa';
+  const isAdmin = profile && profile.role === 'admin';
 
   return (
     <nav className="border-b bg-card px-6 py-3 flex items-center justify-between sticky top-0 z-50 shadow-sm animate-in fade-in slide-in-from-top duration-500">
       <Link href="/" className="flex items-center gap-2 group transition-all hover:scale-105">
-        <Mail className="text-primary h-6 w-6 group-hover:rotate-12 transition-transform" />
-        <span className="font-headline font-bold text-xl tracking-tight text-primary transition-colors group-hover:text-primary/80">InboxInsight</span>
+        <PlayCircle className="text-primary h-6 w-6 group-hover:rotate-12 transition-transform" />
+        <span className="font-headline font-bold text-xl tracking-tight text-primary transition-colors group-hover:text-primary/80">Video Insight</span>
       </Link>
 
       <div className="flex items-center gap-2 md:gap-4">
@@ -44,7 +44,7 @@ export function Navbar() {
               <Link href="/meetings">
                 <Button variant="ghost" size="sm" className="flex items-center gap-2 hover:bg-primary/10 hover:text-primary transition-all">
                   <Video className="h-4 w-4" />
-                  <span>Meetings</span>
+                  <span>Recordings</span>
                 </Button>
               </Link>
               <Link href="/history">
@@ -55,7 +55,7 @@ export function Navbar() {
               </Link>
             </div>
 
-            {!isProfileLoading && isQAOrAdmin && (
+            {!isProfileLoading && (isQA || isAdmin) && (
               <Link href="/qa-dashboard">
                 <Button 
                   variant="outline" 
@@ -64,6 +64,19 @@ export function Navbar() {
                 >
                   <BarChart3 className="h-4 w-4" />
                   <span className="hidden sm:inline">QA-Dashboard</span>
+                </Button>
+              </Link>
+            )}
+            
+            {!isProfileLoading && isAdmin && (
+              <Link href="/admin">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="flex items-center gap-2 border-red-200 text-red-700 hover:bg-red-50 hover:text-red-700 transition-all font-bold animate-in fade-in zoom-in-95 duration-300"
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  <span className="hidden sm:inline">Admin</span>
                 </Button>
               </Link>
             )}

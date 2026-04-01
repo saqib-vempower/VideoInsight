@@ -1,47 +1,23 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Helper function to safely check for a specific role
-    function hasRole(role) {
-      let path = /databases/$(database)/documents/users/$(request.auth.uid);
-      return request.auth != null && exists(path) && get(path).data.role == role;
-    }
-
-    function isQA() {
-      return hasRole('qa');
-    }
-
-    function isAdmin() {
-      return hasRole('admin');
-    }
-
-    function isQAOrAdmin() {
-      return isQA() || isAdmin();
-    }
-
-    // User profiles - anyone authenticated can read their own or others for role checks
     match /users/{userId} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth.uid == userId;
     }
 
-    // Email Audits
-    match /users/{userId}/emailAudits/{auditId} {
-      allow read, write: if request.auth != null && (request.auth.uid == userId || isQAOrAdmin());
+    match /audits/{auditId} {
+      allow read, write: if request.auth.uid == resource.data.userId;
+      allow read: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['qa', 'admin'];
+
+      match /qa/{feedbackId} {
+        allow read, write: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['qa', 'admin'];
+      }
     }
 
-    // Meeting Audits
-    match /users/{userId}/meetingAudits/{auditId} {
-      allow read, write: if request.auth != null && (request.auth.uid == userId || isQAOrAdmin());
-    }
-
-    // Support for collectionGroup queries used in QA dashboard
-    // Rules version 2 handles collectionGroup queries by checking the recursive match
-    match /{path=**}/emailAudits/{auditId} {
-      allow read: if isQAOrAdmin();
-    }
-    match /{path=**}/meetingAudits/{auditId} {
-      allow read: if isQAOrAdmin();
+    match /issues/{issueId} {
+      allow read, write: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['qa', 'admin'];
     }
   }
 }

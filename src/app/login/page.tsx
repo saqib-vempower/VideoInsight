@@ -4,7 +4,7 @@ import { AuthForm } from "@/components/auth/AuthForm";
 import { useUser } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Mail, ChevronLeft } from "lucide-react";
+import { PlayCircle, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
@@ -31,8 +31,8 @@ export default function LoginPage() {
             </Button>
           </Link>
           <div className="flex items-center gap-2 animate-in fade-in slide-in-from-top duration-700 hover:scale-105 transition-transform">
-            <Mail className="text-primary h-10 w-10 animate-pulse" />
-            <span className="font-headline font-bold text-3xl tracking-tight text-primary">InboxInsight</span>
+            <PlayCircle className="text-primary h-10 w-10 animate-pulse" />
+            <span className="font-headline font-bold text-3xl tracking-tight text-primary">Video Insight</span>
           </div>
         </div>
         

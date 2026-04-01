@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -16,7 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-import { Mail, ShieldCheck, User, Hammer } from "lucide-react";
+import { PlayCircle, ShieldCheck, User, Hammer } from "lucide-react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 export function AuthForm() {
@@ -57,7 +56,7 @@ export function AuthForm() {
 
         toast({
           title: "Account Created",
-          description: `Welcome to InboxInsight as a ${role}!`,
+          description: `Welcome to Video Insight as a ${role}!`,
         });
       }
     } catch (error: any) {
@@ -75,11 +74,11 @@ export function AuthForm() {
     <Card className="w-full max-w-md mx-auto shadow-2xl border-t-4 border-t-primary overflow-hidden">
       <CardHeader className="space-y-1 bg-muted/30 pb-8 relative overflow-hidden">
         <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
-          <Mail className="h-24 w-24 rotate-12" />
+          <PlayCircle className="h-24 w-24 rotate-12" />
         </div>
-        <CardTitle className="text-2xl font-headline text-center font-bold">InboxInsight Portal</CardTitle>
+        <CardTitle className="text-2xl font-headline text-center font-bold">Video Insight Portal</CardTitle>
         <CardDescription className="text-center">
-          Secure access for all communication auditors
+          Secure access for media quality auditors
         </CardDescription>
       </CardHeader>
       <CardContent className="pt-6">
@@ -151,7 +150,7 @@ export function AuthForm() {
                       <User className="h-4 w-4 text-primary" />
                       <div>
                         <p className="font-bold">Standard User</p>
-                        <p className="text-[10px] text-muted-foreground">Audit your own emails and meetings.</p>
+                        <p className="text-[10px] text-muted-foreground">Audit your own recordings.</p>
                       </div>
                     </Label>
                   </div>
@@ -161,7 +160,7 @@ export function AuthForm() {
                       <ShieldCheck className="h-4 w-4 text-emerald-600" />
                       <div>
                         <p className="font-bold">QA Member</p>
-                        <p className="text-[10px] text-muted-foreground">Review global audits and provide feedback.</p>
+                        <p className="text-[10px] text-muted-foreground">Review global recordings and behavior.</p>
                       </div>
                     </Label>
                   </div>

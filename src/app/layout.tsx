@@ -4,8 +4,8 @@ import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'InboxInsight | AI Email Quality Auditor',
-  description: 'Improve your professional communication with AI-powered email analysis, scoring, and rewrites.',
+  title: 'Video Insight | AI Meeting & Presentation Auditor',
+  description: 'Improve your professional communication with AI-powered video and audio analysis, behavioral scoring, and automated summaries.',
 };
 
 export default function RootLayout({

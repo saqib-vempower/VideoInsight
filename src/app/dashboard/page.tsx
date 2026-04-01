@@ -1,35 +1,32 @@
-
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/Navbar";
-import { EmailInput } from "@/components/dashboard/EmailInput";
-import { ResultsDisplay } from "@/components/dashboard/ResultsDisplay";
 import { MeetingInput } from "@/components/meetings/MeetingInput";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
 import { useUser, useFirestore, useMemoFirebase, useDoc } from "@/firebase";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Plus, Mail, Video, History, BarChart3, Loader2, ShieldCheck, ArrowRight } from "lucide-react";
+import { Plus, Video, History, BarChart3, Loader2, ShieldCheck, ArrowRight, PlayCircle, Mic } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import Link from "next/link";
 import { doc } from "firebase/firestore";
+import { SubscriptionModal } from "@/components/pricing/SubscriptionModal";
 
 export default function DashboardPage() {
   const [result, setResult] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState("email");
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
 
   const userProfileRef = useMemoFirebase(() => {
     if (!firestore || !user || isUserLoading) return null;
     return doc(firestore, "users", user.uid);
   }, [firestore, user, isUserLoading]);
   
-  const { data: profile, isLoading: isProfileLoading } = useDoc(userProfileRef);
+  const { data: profile, isLoading: isProfileLoading, forceUpdate: forceProfileUpdate } = useDoc(userProfileRef);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -37,7 +34,15 @@ export default function DashboardPage() {
     }
   }, [user, isUserLoading, router]);
 
-  if (isUserLoading || !user) {
+  useEffect(() => {
+    if (!isProfileLoading && profile) {
+        if (profile.role === 'user' && !profile.subscriptionPlan) {
+            setShowSubscriptionModal(true);
+        }
+    }
+  }, [profile, isProfileLoading]);
+
+  if (isUserLoading || !user || isProfileLoading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-background">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
@@ -46,8 +51,13 @@ export default function DashboardPage() {
     );
   }
 
-  const handleResult = (res: any, type: 'email' | 'meeting') => {
-    setResult({ ...res, _type: type });
+  const handleResult = (res: any) => {
+    setResult(res);
+  };
+
+  const handlePlanSelection = () => {
+    forceProfileUpdate(); // Re-fetch the user profile
+    setShowSubscriptionModal(false);
   };
 
   const isQAOrAdmin = profile && (profile.role === 'qa' || profile.role === 'admin');
@@ -55,14 +65,20 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
-      <main className="flex-1 container mx-auto px-6 py-8 space-y-8">
+
+      <SubscriptionModal 
+        isOpen={showSubscriptionModal}
+        onPlanSelected={handlePlanSelection}
+      />
+
+      <main className={`flex-1 container mx-auto px-6 py-8 space-y-8 ${showSubscriptionModal ? 'blur-sm' : ''}`}>
         <header className="flex flex-col md:flex-row justify-between items-start gap-4">
           <div className="space-y-2">
-            <h1 className="text-3xl font-headline font-bold text-primary">Communication Intelligence</h1>
+            <h1 className="text-3xl font-headline font-bold text-primary">Video & Media Intelligence</h1>
             <p className="text-muted-foreground">
               {result 
-                ? "Review your detailed audit analysis below." 
-                : "Select an audit type to begin analyzing your professional communication."}
+                ? "Review your detailed behavioral audit below." 
+                : "Upload a recording to begin your AI quality analysis."}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -87,7 +103,7 @@ export default function DashboardPage() {
                 className="flex items-center gap-2 animate-in fade-in duration-300"
               >
                 <Plus className="h-4 w-4" />
-                New Audit
+                New Analysis
               </Button>
             )}
           </div>
@@ -96,7 +112,6 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 gap-8">
           {!result ? (
             <>
-              {/* Direct access for QA/Admin personas */}
               {!isProfileLoading && isQAOrAdmin && (
                 <Card className="border-emerald-200 bg-emerald-50/30 overflow-hidden shadow-sm animate-in fade-in zoom-in-95 duration-500">
                   <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 py-4">
@@ -121,41 +136,18 @@ export default function DashboardPage() {
                 </Card>
               )}
 
-              <Tabs defaultValue="email" className="w-full" onValueChange={setActiveTab}>
-                <TabsList className="grid w-full max-w-md grid-cols-2 mb-8">
-                  <TabsTrigger value="email" className="flex items-center gap-2">
-                    <Mail className="h-4 w-4" />
-                    Email Auditor
-                  </TabsTrigger>
-                  <TabsTrigger value="meeting" className="flex items-center gap-2">
-                    <Video className="h-4 w-4" />
-                    Meeting Auditor
-                  </TabsTrigger>
-                </TabsList>
-                
-                <TabsContent value="email" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-                  <EmailInput onResult={(res) => handleResult(res, 'email')} />
-                </TabsContent>
-                
-                <TabsContent value="meeting" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <MeetingInput type="audio" onResult={(res) => handleResult(res, 'meeting')} />
-                    <MeetingInput type="video" onResult={(res) => handleResult(res, 'meeting')} />
-                  </div>
-                </TabsContent>
-              </Tabs>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                <MeetingInput type="audio" onResult={handleResult} />
+                <MeetingInput type="video" onResult={handleResult} />
+              </div>
             </>
           ) : (
             <div id="results" className="pt-4 space-y-8">
               <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
                 <span className="h-8 w-1 bg-primary rounded-full"></span>
-                Audit Results
+                Analysis Results
               </h2>
-              {result._type === 'email' ? (
-                <ResultsDisplay result={result} />
-              ) : (
-                <MeetingResults result={result} />
-              )}
+              <MeetingResults result={result} />
             </div>
           )}
         </div>
