@@ -1,15 +1,26 @@
+'use server';
+/**
+ * @fileOverview AI agent for auditing virtual presentations based on a 7-indicator quality matrix.
+ * 
+ * - virtualPresentationAudit - Analyzes video media to provide structured scores, justifications, 
+ *   and summaries based on Articulation, Engagement, Body Language, Expertise, Feedback, 
+ *   Follow-ups, and Timing.
+ */
 
-import { ai } from '../genkit';
-import { z } from 'zod';
+import { ai } from '@/ai/genkit';
+import { z } from 'genkit';
 
-// Define the schema for each individual score and reason
 const AspectScoreSchema = z.object({
   score: z.number().min(1).max(5).describe("Score for the aspect (1-5)"),
-  reason: z.string().describe("Brief reason/comment for the given score"),
+  reason: z.string().describe("Brief justification for the score."),
 });
 
-// Define the output schema based on the user's matrix
-const PresentationAuditOutputSchema = z.object({
+const VirtualPresentationAuditInputSchema = z.object({
+  mediaDataUri: z.string().describe("Video as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
+});
+export type VirtualPresentationAuditInput = z.infer<typeof VirtualPresentationAuditInputSchema>;
+
+const VirtualPresentationAuditOutputSchema = z.object({
   clarityAndArticulation: z.object({
     pronunciation: AspectScoreSchema,
     pacingAndSpeed: AspectScoreSchema,
@@ -58,88 +69,70 @@ const PresentationAuditOutputSchema = z.object({
   }),
   totalOverallScore: z.number().describe("The total average score from all categories."),
   finalSummary: z.object({
-      keyStrengths: z.string().describe("Summary of the key strengths of the presenter."),
-      areasOfImprovement: z.string().describe("Summary of the key areas of improvement for the presenter."),
+    keyStrengths: z.string().describe("Summary of the key strengths of the presenter."),
+    areasOfImprovement: z.string().describe("Summary of the key areas of improvement for the presenter."),
   }),
 });
+export type VirtualPresentationAuditOutput = z.infer<typeof VirtualPresentationAuditOutputSchema>;
 
-const PresentationAuditInputSchema = z.object({
-  video: z.string().describe('A data URI representing the video to be analyzed.'),
-});
-
-// Define the powerful new prompt
 const presentationAuditPrompt = ai.definePrompt({
   name: 'presentationAuditPrompt',
-  inputSchema: PresentationAuditInputSchema,
-  outputSchema: PresentationAuditOutputSchema,
-  prompt: `You are an expert Virtual Presentation Quality Auditor. Your task is to meticulously evaluate an uploaded presentation video based on the provided quality matrix.
+  input: { schema: VirtualPresentationAuditInputSchema },
+  output: { schema: VirtualPresentationAuditOutputSchema },
+  prompt: `You are an expert Virtual Presentation Quality Auditor. Analyze the uploaded presentation video carefully based on the following matrix.
 
 === VIRTUAL PRESENTATION QUALITY MATRIX ===
 
 1. CLARITY AND ARTICULATION
    - Aspects: Pronunciation, Pacing and Speed, Simple and Concise Language.
-   - How to achieve: Speak clearly, practice beforehand. Maintain steady, natural rhythm. Use short, simple sentences.
+   - Goals: Speak clearly, maintain steady natural rhythm, use short sentences.
 
 2. TONE AND ENGAGEMENT
    - Aspects: Audience Connection, Energy and Enthusiasm, Encouraging Participation, Interactive Content, Appropriate Tone.
-   - How to achieve: Ask questions for every 3 to 4 slides, engaging with interns using vibe check by emojis, involving interns in ice breaking sessions, using formal tone of language while communicating.
+   - Goals: Ask questions (vibe checks), engage with emojis, use formal/professional language.
 
 3. CONFIDENCE AND BODY LANGUAGE
    - Aspects: Posture, Eye Contact, Gestures.
-   - How to achieve: Maintain an upright posture with the camera at eye level, using virtual backgrounds and keeping the camera on. Ensure consistent eye contact by looking mostly at the camera. Use natural, controlled gestures to emphasize points.
+   - Goals: Camera at eye level, upright posture, consistent eye contact with camera, natural gestures.
 
 4. KNOWLEDGE AND EXPERTISE
-   - Aspects: Depth of Understanding, Clear Explanations, Proper Query Management in the chat box, Ability to Answer Questions.
-   - How to achieve: Ensure a thorough understanding of the topics in the PPT and speaking beyond its content, without reading directly. Clarity in the explanations, manage queries efficiently in the chat. Summarize key takeaways to reinforce understanding.
+   - Aspects: Depth of Understanding, Clear Explanations, Query Management, Ability to Answer Questions.
+   - Goals: Speak beyond slides, do not just read text, manage chat queries efficiently, summarize key takeaways.
 
 5. FEEDBACK MECHANISM
    - Aspects: Final Feedback, Timely Follow-Up, Real-Time Feedback.
-   - How to achieve: Schedule polls beforehand, share promptly. Address feedback quickly, stay consistent.
+   - Goals: Use polls, share results promptly, address feedback consistently.
 
 6. CLARIFICATIONS AND FOLLOW-UPS
-   - Aspects: Encouraging Questions, Providing the next steps in details as weeks pass on, Clear and Concise Responses to Intern's queries, Revisit Key Points.
-   - How to achieve: Create a welcoming environment, pause to invite queries, share clear weekly milestones, provide regular progress updates, address questions concisely, avoid lengthy explanations, summarize and recap important takeaways.
+   - Aspects: Encouraging Questions, Providing Next Steps, Concise Responses, Revisit Key Points.
+   - Goals: Welcoming environment for queries, clear weekly milestones, avoid lengthy explanations.
 
 7. TIMING
    - Aspects: Time for Interaction, Joining on Time, Ending on Time.
-   - How to achieve: Allocate a specific time, stay on schedule, send reminders in advance, encourage early joining, stick to agenda.
+   - Goals: Allocate Q&A time, send reminders, stick to agenda.
 
 === SCORING GUIDE ===
-5 - Excellent: Fully meets the criteria, outstanding performance.
-4 - Good: Mostly meets criteria, minor improvements needed.
-3 - Average: Partially meets criteria, noticeable gaps.
-2 - Below Avg: Struggles to meet criteria, significant improvements needed.
-1 - Poor: Does not meet criteria at all.
+5 - Excellent: Fully meets criteria.
+4 - Good: Mostly meets criteria.
+3 - Average: Partially meets criteria.
+2 - Below Avg: Struggles to meet criteria.
+1 - Poor: Does not meet criteria.
 
-=== YOUR TASK ===
-1. Watch the uploaded presentation video carefully.
-2. For each of the 7 quality indicators, score each individual aspect on a scale of 1 to 5.
-3. For each score given, provide a brief, concrete reason or comment justifying your rating.
-4. Based on the aspect scores, determine an overall category (Poor, Average, Good, Excellent) for each of the 7 quality indicators.
-5. Calculate a TOTAL OVERALL SCORE by averaging the scores of all individual aspects across all 7 indicators.
-6. Provide a FINAL SUMMARY that clearly outlines the presenter's key strengths and primary areas for improvement.
-
-You must return the entire response as a single, valid JSON object that conforms to the specified output schema.
-`,
+Analyze the Video: {{media url=mediaDataUri}}`,
 });
 
-export const virtualPresentationAuditFlow = ai.defineFlow(
+const virtualPresentationAuditFlow = ai.defineFlow(
   {
     name: 'virtualPresentationAuditFlow',
-    inputSchema: PresentationAuditInputSchema,
-    outputSchema: PresentationAuditOutputSchema,
+    inputSchema: VirtualPresentationAuditInputSchema,
+    outputSchema: VirtualPresentationAuditOutputSchema,
   },
   async (input) => {
-    const response = await presentationAuditPrompt.generate(
-        input, 
-        {
-            model: 'gemini-pro-vision',
-            config: {
-                temperature: 0.2,
-            },
-        }
-    );
-
-    return response.output();
+    const { output } = await presentationAuditPrompt(input);
+    return output!;
   }
 );
+
+export async function virtualPresentationAudit(input: VirtualPresentationAuditInput): Promise<VirtualPresentationAuditOutput> {
+  return virtualPresentationAuditFlow(input);
+}
