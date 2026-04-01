@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -5,7 +6,7 @@ import { useUser, useAuth, useFirestore, useMemoFirebase, useDoc } from "@/fireb
 import { signOut } from "firebase/auth";
 import { Button } from "@/components/ui/button";
 import { doc } from "firebase/firestore";
-import { History, LogOut, LayoutDashboard, Video, BarChart3, Loader2, ShieldCheck, PlayCircle } from "lucide-react";
+import { History, LogOut, LayoutDashboard, Video, BarChart3, Loader2, ShieldCheck, PlayCircle, LineChart } from "lucide-react";
 
 export function Navbar() {
   const { user, isUserLoading } = useUser();
@@ -41,10 +42,10 @@ export function Navbar() {
                   <span>Dashboard</span>
                 </Button>
               </Link>
-              <Link href="/meetings">
+              <Link href="/audit-dashboard">
                 <Button variant="ghost" size="sm" className="flex items-center gap-2 hover:bg-primary/10 hover:text-primary transition-all">
-                  <Video className="h-4 w-4" />
-                  <span>Recordings</span>
+                  <LineChart className="h-4 w-4" />
+                  <span>Analytics</span>
                 </Button>
               </Link>
               <Link href="/history">

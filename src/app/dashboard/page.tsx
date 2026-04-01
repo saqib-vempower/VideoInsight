@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -9,7 +10,7 @@ import { TranscriptResults } from "@/components/meetings/TranscriptResults";
 import { useUser, useFirestore, useMemoFirebase, useDoc } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Plus, History, BarChart3, Loader2, ShieldCheck, ArrowRight } from "lucide-react";
+import { Plus, History, BarChart3, Loader2, ShieldCheck, ArrowRight, LineChart } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import Link from "next/link";
 import { doc } from "firebase/firestore";
@@ -82,7 +83,7 @@ export default function DashboardPage() {
                 : "Select an audit method to begin your AI analysis."}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {!isProfileLoading && isQAOrAdmin && (
               <Link href="/qa-dashboard">
                 <Button variant="outline" className="flex items-center gap-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-700 animate-in fade-in slide-in-from-right duration-500">
@@ -91,6 +92,12 @@ export default function DashboardPage() {
                 </Button>
               </Link>
             )}
+            <Link href="/audit-dashboard">
+              <Button variant="secondary" className="flex items-center gap-2 shadow-sm">
+                <LineChart className="h-4 w-4" />
+                Audit Analytics
+              </Button>
+            </Link>
             <Link href="/history">
               <Button variant="ghost" className="flex items-center gap-2">
                 <History className="h-4 w-4" />
@@ -145,10 +152,17 @@ export default function DashboardPage() {
             </>
           ) : (
             <div id="results" className="pt-4 space-y-8">
-              <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
-                <span className="h-8 w-1 bg-primary rounded-full"></span>
-                Analysis Results
-              </h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
+                  <span className="h-8 w-1 bg-primary rounded-full"></span>
+                  Analysis Results
+                </h2>
+                <Link href="/audit-dashboard">
+                   <Button variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/5">
+                     View All Analytics <ArrowRight className="ml-2 h-4 w-4" />
+                   </Button>
+                </Link>
+              </div>
               {result.type === 'transcript' ? (
                 <TranscriptResults result={result} />
               ) : (
