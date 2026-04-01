@@ -4,3 +4,4 @@ config();
 import '@/ai/flows/meeting-analysis-flow.ts';
 import '@/ai/flows/meeting-media-analysis-flow.ts';
 import '@/ai/flows/email-quality-scoring-flow.ts';
+import '@/ai/flows/transcript-audit-flow.ts';

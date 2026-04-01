@@ -7,10 +7,11 @@ import { collection, query, orderBy, doc } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Calendar, ChevronRight, FileSearch, Mail, Video, Mic, Clock, ShieldAlert, ShieldCheck, Shield, Trash2 } from "lucide-react";
+import { Loader2, Calendar, ChevronRight, FileSearch, Mail, Video, Mic, Clock, ShieldAlert, ShieldCheck, Shield, Trash2, FileText } from "lucide-react";
 import { format } from "date-fns";
 import { ResultsDisplay } from "@/components/dashboard/ResultsDisplay";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
+import { TranscriptResults } from "@/components/meetings/TranscriptResults";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
@@ -22,7 +23,7 @@ export default function HistoryPage() {
   const [selectedAudit, setSelectedAudit] = useState<any>(null);
   const [auditToDelete, setAuditToDelete] = useState<any>(null);
 
-  // Email Audits Query
+  // Email Audits Query (Legacy/Optional now)
   const emailAuditsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
@@ -31,7 +32,7 @@ export default function HistoryPage() {
     );
   }, [firestore, user]);
 
-  // Meeting Audits Query
+  // Meeting/Media/Transcript Audits Query
   const meetingAuditsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
@@ -45,14 +46,17 @@ export default function HistoryPage() {
 
   if (isUserLoading) return null;
 
-  // Combine and sort audits by date
   const allAudits = [
     ...(emailAudits || []).map(a => ({ ...a, type: 'email' })),
-    ...(meetingAudits || []).map(a => ({ ...a, type: 'meeting' }))
+    ...(meetingAudits || []).map(a => ({ ...a, type: a.mediaType === 'transcript' ? 'transcript' : 'meeting' }))
   ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const getOverallScore = (audit: any) => {
-    const scores = Object.values(audit.scores) as number[];
+    if (audit.type === 'transcript' && audit.fullMatrixResult) {
+        return Math.round(audit.fullMatrixResult.totalOverallScore * 10) / 10;
+    }
+    const scores = Object.values(audit.scores || {}) as number[];
+    if (scores.length === 0) return 0;
     return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length * 10) / 10;
   };
 
@@ -80,7 +84,7 @@ export default function HistoryPage() {
         <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="space-y-2">
             <h1 className="text-3xl font-headline font-bold text-primary">Audit History</h1>
-            <p className="text-muted-foreground">Review and manage your past communication intelligence reports.</p>
+            <p className="text-muted-foreground">Review and manage your past recording and transcript intelligence reports.</p>
           </div>
         </header>
 
@@ -96,7 +100,7 @@ export default function HistoryPage() {
                 <FileSearch className="h-12 w-12 text-muted-foreground" />
               </div>
               <h3 className="text-xl font-bold">Your history is empty</h3>
-              <p className="text-muted-foreground max-w-sm">Start your first audit to see detailed communication analytics and AI-powered suggestions here.</p>
+              <p className="text-muted-foreground max-w-sm">Start your first audit to see detailed analytics and matrix-based intelligence here.</p>
               <div className="flex gap-4">
                 <Button onClick={() => window.location.href='/dashboard'}>Go to Dashboard</Button>
               </div>
@@ -106,7 +110,7 @@ export default function HistoryPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {allAudits.map((audit) => (
               <Card key={`${audit.type}-${audit.id}`} className="hover:shadow-md transition-shadow group relative overflow-hidden">
-                <div className={`absolute top-0 left-0 w-1 h-full ${audit.type === 'email' ? 'bg-primary' : 'bg-accent'}`} />
+                <div className={`absolute top-0 left-0 w-1 h-full ${audit.type === 'transcript' ? 'bg-primary' : 'bg-accent'}`} />
                 <CardHeader className="pb-2">
                   <div className="flex justify-between items-start">
                     <div className="flex flex-col gap-2">
@@ -115,19 +119,21 @@ export default function HistoryPage() {
                         {audit.createdAt ? format(new Date(audit.createdAt), 'MMM d, yyyy') : 'Recently'}
                       </Badge>
                       <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                        {audit.type === 'email' ? (
-                          <><Mail className="h-3 w-3" /> Email Audit</>
-                        ) : (
+                        {audit.type === 'transcript' ? (
+                          <><FileText className="h-3 w-3" /> Transcript Audit</>
+                        ) : audit.type === 'meeting' ? (
                           <>
                             {audit.mediaType === 'video' ? <Video className="h-3 w-3" /> : <Mic className="h-3 w-3" />}
-                            Meeting Audit
+                            Media Audit
                           </>
+                        ) : (
+                          <><Mail className="h-3 w-3" /> Email Audit</>
                         )}
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-2">
-                      <div className={`h-12 w-12 rounded-full flex flex-col items-center justify-center border-2 ${audit.type === 'email' ? 'border-primary/20 bg-primary/5' : 'border-accent/20 bg-accent/5'}`}>
-                        <span className={`text-lg font-bold ${audit.type === 'email' ? 'text-primary' : 'text-accent-foreground'}`}>
+                      <div className={`h-12 w-12 rounded-full flex flex-col items-center justify-center border-2 ${audit.type === 'transcript' ? 'border-primary/20 bg-primary/5' : 'border-accent/20 bg-accent/5'}`}>
+                        <span className={`text-lg font-bold ${audit.type === 'transcript' ? 'text-primary' : 'text-accent-foreground'}`}>
                           {getOverallScore(audit)}
                         </span>
                       </div>
@@ -145,26 +151,16 @@ export default function HistoryPage() {
                     </div>
                   </div>
                   <CardTitle className="text-base font-headline line-clamp-2 mt-4 min-h-[3rem]">
-                    {audit.type === 'email' 
-                      ? (audit.emailText.length > 80 ? `${audit.emailText.substring(0, 80)}...` : audit.emailText)
-                      : audit.summary.length > 80 ? `${audit.summary.substring(0, 80)}...` : audit.summary
+                    {audit.type === 'transcript' 
+                      ? (audit.transcriptText?.substring(0, 80) || 'Presentation Transcript...')
+                      : (audit.summary?.substring(0, 80) || 'Analysis Report...')
                     }
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  {audit.type === 'email' && audit.spamRisk && (
-                    <div className={`flex items-center gap-2 text-xs px-2 py-1 rounded border ${
-                      audit.spamRisk.riskLevel === 'high' ? 'bg-red-50 text-red-600 border-red-100' :
-                      audit.spamRisk.riskLevel === 'medium' ? 'bg-amber-50 text-amber-600 border-amber-100' :
-                      'bg-emerald-50 text-emerald-600 border-emerald-100'
-                    }`}>
-                      {audit.spamRisk.riskLevel === 'high' ? <ShieldAlert className="h-3 w-3" /> : audit.spamRisk.riskLevel === 'medium' ? <Shield className="h-3 w-3" /> : <ShieldCheck className="h-3 w-3" />}
-                      <span className="font-semibold uppercase">{audit.spamRisk.riskLevel} Risk</span>
-                    </div>
-                  )}
                   <Button 
                     variant="ghost" 
-                    className={`w-full justify-between ${audit.type === 'email' ? 'group-hover:bg-primary/10 group-hover:text-primary' : 'group-hover:bg-accent/10 group-hover:text-accent-foreground'}`}
+                    className={`w-full justify-between ${audit.type === 'transcript' ? 'group-hover:bg-primary/10 group-hover:text-primary' : 'group-hover:bg-accent/10 group-hover:text-accent-foreground'}`}
                     onClick={() => setSelectedAudit(audit)}
                   >
                     View Report
@@ -200,12 +196,12 @@ export default function HistoryPage() {
         <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <div className="flex items-center gap-3 mb-2">
-              <div className={`p-2 rounded-lg ${selectedAudit?.type === 'email' ? 'bg-primary/10 text-primary' : 'bg-accent/10 text-accent-foreground'}`}>
-                {selectedAudit?.type === 'email' ? <Mail className="h-5 w-5" /> : (selectedAudit?.mediaType === 'video' ? <Video className="h-5 w-5" /> : <Mic className="h-5 w-5" />)}
+              <div className={`p-2 rounded-lg ${selectedAudit?.type === 'transcript' ? 'bg-primary/10 text-primary' : 'bg-accent/10 text-accent-foreground'}`}>
+                {selectedAudit?.type === 'transcript' ? <FileText className="h-5 w-5" /> : (selectedAudit?.mediaType === 'video' ? <Video className="h-5 w-5" /> : <Mic className="h-5 w-5" />)}
               </div>
               <div>
                 <DialogTitle className="text-2xl font-headline">
-                  {selectedAudit?.type === 'email' ? 'Email Quality Report' : 'Meeting Intelligence Report'}
+                  {selectedAudit?.type === 'transcript' ? 'Transcript Matrix Report' : 'Media Intelligence Report'}
                 </DialogTitle>
                 <div className="text-sm text-muted-foreground flex items-center gap-2">
                   <Clock className="h-3 w-3" />
@@ -217,33 +213,25 @@ export default function HistoryPage() {
           
           {selectedAudit && (
             <div className="mt-6">
-              {selectedAudit.type === 'email' ? (
-                <div className="space-y-6">
-                  <div className="bg-muted/30 p-4 rounded-lg border border-border/50">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-2">
-                      <FileSearch className="h-3 w-3" /> Original Draft
-                    </h4>
-                    <p className="text-sm whitespace-pre-wrap leading-relaxed">{selectedAudit.emailText}</p>
-                  </div>
-                  <ResultsDisplay result={{
-                    scores: selectedAudit.scores,
-                    spam_risk: selectedAudit.spamRisk ? {
-                      is_spam: selectedAudit.spamRisk.isSpam,
-                      risk_level: selectedAudit.spamRisk.riskLevel,
-                      reasons: selectedAudit.spamRisk.reasons
-                    } : { is_spam: false, risk_level: 'low', reasons: [] },
-                    issues_detected: selectedAudit.issuesDetected,
-                    suggestions: selectedAudit.suggestions,
-                    improved_email: selectedAudit.improvedEmail
-                  }} />
-                </div>
+              {selectedAudit.type === 'transcript' ? (
+                <TranscriptResults result={selectedAudit.fullMatrixResult} />
+              ) : selectedAudit.type === 'email' ? (
+                <ResultsDisplay result={{
+                  scores: selectedAudit.scores,
+                  spam_risk: selectedAudit.spamRisk,
+                  issues_detected: selectedAudit.issuesDetected,
+                  suggestions: selectedAudit.suggestions,
+                  improved_email: selectedAudit.improvedEmail,
+                  emailText: selectedAudit.emailText
+                }} />
               ) : (
                 <MeetingResults result={{
                   scores: selectedAudit.scores,
                   issues_detected: selectedAudit.issuesDetected,
                   behavioral_insights: selectedAudit.behavioralInsights,
                   summary: selectedAudit.summary,
-                  action_items: selectedAudit.actionItems
+                  action_items: selectedAudit.actionItems,
+                  qaFeedback: selectedAudit.qaAudit
                 }} />
               )}
             </div>

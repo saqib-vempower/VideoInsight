@@ -3,12 +3,13 @@
 import { useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { MeetingInput } from "@/components/meetings/MeetingInput";
+import { TranscriptInput } from "@/components/meetings/TranscriptInput";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
+import { TranscriptResults } from "@/components/meetings/TranscriptResults";
 import { useUser, useFirestore, useMemoFirebase, useDoc } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Plus, Video, History, BarChart3, Loader2, ShieldCheck, ArrowRight, PlayCircle, Mic } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Plus, History, BarChart3, Loader2, ShieldCheck, ArrowRight } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import Link from "next/link";
 import { doc } from "firebase/firestore";
@@ -56,7 +57,7 @@ export default function DashboardPage() {
   };
 
   const handlePlanSelection = () => {
-    forceProfileUpdate(); // Re-fetch the user profile
+    forceProfileUpdate();
     setShowSubscriptionModal(false);
   };
 
@@ -74,11 +75,11 @@ export default function DashboardPage() {
       <main className={`flex-1 container mx-auto px-6 py-8 space-y-8 ${showSubscriptionModal ? 'blur-sm' : ''}`}>
         <header className="flex flex-col md:flex-row justify-between items-start gap-4">
           <div className="space-y-2">
-            <h1 className="text-3xl font-headline font-bold text-primary">Video & Media Intelligence</h1>
+            <h1 className="text-3xl font-headline font-bold text-primary">Intelligence Hub</h1>
             <p className="text-muted-foreground">
               {result 
-                ? "Review your detailed behavioral audit below." 
-                : "Upload a recording to begin your AI quality analysis."}
+                ? "Review your detailed audit report below." 
+                : "Select an audit method to begin your AI analysis."}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -122,7 +123,7 @@ export default function DashboardPage() {
                       <div className="space-y-1">
                         <CardTitle className="text-emerald-900 text-lg font-headline">Auditor Portal Access</CardTitle>
                         <CardDescription className="text-emerald-800/70">
-                          You have organizational oversight. Access global pass rates, fatal error logs, and team performance trends.
+                          Organizational oversight active. Monitor global pass rates and behavioral trends.
                         </CardDescription>
                       </div>
                     </div>
@@ -136,9 +137,10 @@ export default function DashboardPage() {
                 </Card>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
                 <MeetingInput type="audio" onResult={handleResult} />
                 <MeetingInput type="video" onResult={handleResult} />
+                <TranscriptInput onResult={handleResult} />
               </div>
             </>
           ) : (
@@ -147,7 +149,11 @@ export default function DashboardPage() {
                 <span className="h-8 w-1 bg-primary rounded-full"></span>
                 Analysis Results
               </h2>
-              <MeetingResults result={result} />
+              {result.type === 'transcript' ? (
+                <TranscriptResults result={result} />
+              ) : (
+                <MeetingResults result={result} />
+              )}
             </div>
           )}
         </div>
