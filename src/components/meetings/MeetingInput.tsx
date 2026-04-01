@@ -26,7 +26,17 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0]);
+      const selectedFile = e.target.files[0];
+      // 200MB limit check
+      if (selectedFile.size > 200 * 1024 * 1024) {
+        toast({
+          title: "File too large",
+          description: "Please upload a file smaller than 200MB.",
+          variant: "destructive",
+        });
+        return;
+      }
+      setFile(selectedFile);
     }
   };
 
@@ -67,7 +77,7 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
     } catch (error) {
       toast({
         title: "Analysis Failed",
-        description: "An error occurred during media analysis.",
+        description: "An error occurred during media analysis. The file might be too complex or the server timed out.",
         variant: "destructive",
       });
     } finally {
@@ -98,7 +108,7 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
               <span className="text-sm font-medium">
                 {file ? file.name : `Click to upload ${type} file`}
               </span>
-              <span className="text-xs text-muted-foreground">MP3, WAV, MP4, etc. (Max 10MB recommended)</span>
+              <span className="text-xs text-muted-foreground">Supports high-res media (Max 200MB)</span>
             </div>
           </Label>
           <Input 
@@ -117,7 +127,7 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
           {loading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Processing Media...
+              Processing Large Media...
             </>
           ) : (
             `Start ${type} Analysis`
