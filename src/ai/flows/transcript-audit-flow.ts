@@ -1,10 +1,6 @@
 'use server';
 /**
- * @fileOverview AI agent for auditing text-based transcripts based on a 7-indicator quality matrix.
- * 
- * - auditTranscript - Analyzes transcript text to provide structured scores, justifications, 
- *   and summaries based on Articulation, Engagement, Body Language, Expertise, Feedback, 
- *   Follow-ups, and Timing.
+ * @fileOverview AI agent for auditing text-based transcripts based on the 7-indicator matrix.
  */
 
 import { ai } from '@/ai/genkit';
@@ -71,7 +67,7 @@ const TranscriptAuditOutputSchema = z.object({
   }),
   totalOverallScore: z.number().describe("The total average score from all categories."),
   summary: z.object({
-    keyStrengths: z.string().describe("Summary of the key strengths of the speaker."),
+    keyStrengths: z.string().describe("Summary of the key strengths."),
     areasOfImprovement: z.string().describe("Summary of the key areas of improvement."),
   }),
 });
@@ -81,41 +77,37 @@ const transcriptAuditPrompt = ai.definePrompt({
   name: 'transcriptAuditPrompt',
   input: { schema: TranscriptAuditInputSchema },
   output: { schema: TranscriptAuditOutputSchema },
-  prompt: `You are an expert Presentation Quality Auditor. Analyze the provided TRANSCRIPT text carefully based on the following matrix.
+  prompt: `You are an expert Presentation Quality Auditor. Analyze the provided TRANSCRIPT text carefully based on the following 7-indicator matrix.
 
-=== VIRTUAL PRESENTATION QUALITY MATRIX ===
+=== QUALITY MATRIX GUIDELINES ===
 
 1. CLARITY AND ARTICULATION
-   - Aspects: Pronunciation (inferred from clarity of text), Pacing and Speed (inferred from sentence length and structure), Simple and Concise Language.
+   - Goal: Speak clearly, maintain steady, natural rhythm. Use short, simple sentences.
 
 2. TONE AND ENGAGEMENT
-   - Aspects: Audience Connection, Energy and Enthusiasm, Encouraging Participation, Interactive Content, Appropriate Tone.
-   - Look for: Questions asked to audience, ice breakers, vibe checks, formal/professional language.
+   - Goal: Ask questions for every 3 to 4 slides/minutes, engaging with audience (vibe checks, emojis, ice breaking), maintain formal tone.
 
 3. CONFIDENCE AND BODY LANGUAGE
-   - In a transcript, analyze "Confidence Markers" in speech. Look for filler words (um, ah), assertive vs passive voice, and verbal emphasis.
+   - Goal: Infer "Confidence Markers" from text. Look for filler words (um, ah), assertive vs passive voice, and verbal emphasis.
 
 4. KNOWLEDGE AND EXPERTISE
-   - Aspects: Depth of Understanding, Clear Explanations, Query Management, Ability to Answer Questions.
-   - Look for: Speaking beyond slides, summarizing takeaways, managing queries.
+   - Goal: Speaking beyond slides, don't read directly. Manage chat queries efficiently. Summarize takeaways.
 
 5. FEEDBACK MECHANISM
-   - Aspects: Final Feedback, Timely Follow-Up, Real-Time Feedback.
-   - Look for: Mention of polls, feedback forms, or asking for real-time input.
+   - Goal: Mention of polls, feedback forms, or asking for real-time input.
 
 6. CLARIFICATIONS AND FOLLOW-UPS
-   - Aspects: Encouraging Questions, Providing Next Steps, Concise Responses, Revisit Key Points.
+   - Goal: Encouraging questions, providing next steps/milestones, clear progress updates. Recap key points.
 
 7. TIMING
-   - Aspects: Time for Interaction, Joining on Time, Ending on Time.
-   - Infer from timestamps if available, or from mentions of starting/ending.
+   - Goal: Allocate time for Q&A, sticking to schedule/agenda.
 
 === SCORING GUIDE ===
-5 - Excellent: Fully meets criteria.
-4 - Good: Mostly meets criteria.
-3 - Average: Partially meets criteria.
-2 - Below Avg: Struggles to meet criteria.
-1 - Poor: Does not meet criteria.
+5 - Excellent
+4 - Good
+3 - Average
+2 - Below Average
+1 - Poor
 
 Transcript Text:
 {{{transcriptText}}}`,

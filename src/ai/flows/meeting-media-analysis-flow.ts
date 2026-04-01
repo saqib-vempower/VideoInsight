@@ -1,13 +1,19 @@
 'use server';
 /**
- * @fileOverview AI agent for analyzing meeting quality from audio/video media.
+ * @fileOverview AI agent for analyzing meeting quality from audio/video media based on the 7-indicator matrix.
  * 
- * - analyzeMeetingMedia - Processes audio or video to provide scores, detected issues, 
- *   behavioral insights, and executive summaries using multimodal NLP.
+ * - analyzeMeetingMedia - Processes audio or video to provide structured scores across the 7-indicator quality matrix.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+
+const AspectScoreSchema = z.object({
+  score: z.number().min(1).max(5).describe("Score for the aspect (1-5)"),
+  reason: z.string().describe("Brief justification for the score."),
+});
+
+const CategoryEnum = z.enum(["Poor", "Average", "Good", "Excellent"]);
 
 const MeetingMediaInputSchema = z.object({
   mediaDataUri: z.string().describe("Audio or video as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
@@ -16,17 +22,57 @@ const MeetingMediaInputSchema = z.object({
 export type MeetingMediaInput = z.infer<typeof MeetingMediaInputSchema>;
 
 const MeetingMediaOutputSchema = z.object({
-  scores: z.object({
-    clarity: z.number().min(0).max(10).describe('Clarity of goals and communication.'),
-    productivity: z.number().min(0).max(10).describe('Efficiency of the meeting discussion.'),
-    participation: z.number().min(0).max(10).describe('Balance and quality of participant contribution.'),
-    actionability: z.number().min(0).max(10).describe('How clear and specific the next steps are.'),
-    tone: z.number().min(0).max(10).describe('Overall emotional tone and professional atmosphere.'),
+  clarityAndArticulation: z.object({
+    pronunciation: AspectScoreSchema,
+    pacingAndSpeed: AspectScoreSchema,
+    simpleAndConciseLanguage: AspectScoreSchema,
+    overallCategory: CategoryEnum,
   }),
-  issues_detected: z.array(z.string()).describe('List of detected productivity, communication, or behavioral issues.'),
-  behavioral_insights: z.array(z.string()).optional().describe('Deep insights into participant behavior, body language, or engagement cues (primarily for video).'),
-  summary: z.string().describe('A high-level executive summary of the meeting.'),
-  action_items: z.array(z.string()).describe('List of clear action items, assignments, and deadlines.'),
+  toneAndEngagement: z.object({
+    audienceConnection: AspectScoreSchema,
+    energyAndEnthusiasm: AspectScoreSchema,
+    encouragingParticipation: AspectScoreSchema,
+    interactiveContent: AspectScoreSchema,
+    appropriateTone: AspectScoreSchema,
+    overallCategory: CategoryEnum,
+  }),
+  confidenceAndBodyLanguage: z.object({
+    posture: AspectScoreSchema,
+    eyeContact: AspectScoreSchema,
+    gestures: AspectScoreSchema,
+    overallCategory: CategoryEnum,
+  }),
+  knowledgeAndExpertise: z.object({
+    depthOfUnderstanding: AspectScoreSchema,
+    clearExplanations: AspectScoreSchema,
+    properQueryManagement: AspectScoreSchema,
+    abilityToAnswerQuestions: AspectScoreSchema,
+    overallCategory: CategoryEnum,
+  }),
+  feedbackMechanism: z.object({
+    finalFeedback: AspectScoreSchema,
+    timelyFollowUp: AspectScoreSchema,
+    realTimeFeedback: AspectScoreSchema,
+    overallCategory: CategoryEnum,
+  }),
+  clarificationsAndFollowUps: z.object({
+    encouragingQuestions: AspectScoreSchema,
+    providingNextSteps: AspectScoreSchema,
+    clearAndConciseResponses: AspectScoreSchema,
+    revisitKeyPoints: AspectScoreSchema,
+    overallCategory: CategoryEnum,
+  }),
+  timing: z.object({
+    timeForInteraction: AspectScoreSchema,
+    joiningOnTime: AspectScoreSchema,
+    endingOnTime: AspectScoreSchema,
+    overallCategory: CategoryEnum,
+  }),
+  totalOverallScore: z.number().describe("The total average score from all categories."),
+  summary: z.object({
+    keyStrengths: z.string().describe("Summary of the key strengths."),
+    areasOfImprovement: z.string().describe("Summary of the key areas of improvement."),
+  }),
 });
 export type MeetingMediaOutput = z.infer<typeof MeetingMediaOutputSchema>;
 
@@ -34,26 +80,40 @@ const meetingMediaPrompt = ai.definePrompt({
   name: 'meetingMediaPrompt',
   input: { schema: MeetingMediaInputSchema },
   output: { schema: MeetingMediaOutputSchema },
-  prompt: `You are an AI Meeting Quality Auditor. 
-  
-  You will analyze the provided {{mediaType}} media of a professional meeting.
-  
-  GUIDELINES:
-  - If the media is VIDEO: Analyze visual behavioral cues, eye contact, body language, engagement levels, and group dynamics alongside the verbal content.
-  - If the media is AUDIO: Focus heavily on vocal tone, speech patterns, sentiment in the dialogue, and the flow of conversation.
+  prompt: `You are an expert Presentation Quality Auditor. Analyze the uploaded {{mediaType}} media carefully based on the following 7-indicator matrix.
 
-  SCORING (0-10):
-  - Clarity: Did the meeting have a clear purpose? Were outcomes well-defined?
-  - Productivity: Did the group stay on topic? Was time managed well?
-  - Participation: Did one person dominate? Was contribution diverse?
-  - Actionability: Are the next steps ambiguous or concrete?
-  - Tone: Was it collaborative or confrontational? Professional or too informal?
+=== QUALITY MATRIX GUIDELINES ===
 
-  NLP ANALYSIS:
-  - Detect specific issues (e.g., tangents, interruptions, lack of conclusion).
-  - For video, provide behavioral insights (e.g., "Participants appeared distracted during the Q3 projection", "Nodding and positive facial cues noted during the marketing pitch").
+1. CLARITY AND ARTICULATION
+   - Goal: Speak clearly, practice beforehand. Maintain steady, natural rhythm. Use short, simple sentences.
 
-  Media: {{media url=mediaDataUri}}`,
+2. TONE AND ENGAGEMENT
+   - Goal: Ask questions for every 3 to 4 slides/minutes, engaging with audience (using vibe checks, emojis, ice breaking), and maintain a formal tone.
+
+3. CONFIDENCE AND BODY LANGUAGE
+   - Goal: Maintain upright posture, camera at eye level, virtual backgrounds active. Consistent eye contact with camera. Natural gestures.
+   - For AUDIO only: Infer confidence from verbal markers (assertive vs passive, filler words).
+
+4. KNOWLEDGE AND EXPERTISE
+   - Goal: Thorough understanding of topics, speak beyond slides, don't read directly. Manage queries efficiently. Summarize takeaways.
+
+5. FEEDBACK MECHANISM
+   - Goal: Schedule polls beforehand, share promptly. Address feedback quickly, stay consistent.
+
+6. CLARIFICATIONS AND FOLLOW-UPS
+   - Goal: Welcoming environment, share clear weekly milestones, regular progress updates. Address questions concisely, avoid lengthy explanations.
+
+7. TIMING
+   - Goal: Allocate specific time for Q&A, stay on schedule, send reminders in advance, encourage early joining, stick to agenda.
+
+=== SCORING GUIDE ===
+5 - Excellent
+4 - Good
+3 - Average
+2 - Below Average
+1 - Poor
+
+Analyze the Media: {{media url=mediaDataUri}}`,
 });
 
 const meetingMediaFlow = ai.defineFlow(

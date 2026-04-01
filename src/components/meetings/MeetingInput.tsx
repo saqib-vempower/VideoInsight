@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -27,7 +26,6 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const selectedFile = e.target.files[0];
-      // 200MB limit check
       if (selectedFile.size > 200 * 1024 * 1024) {
         toast({
           title: "File too large",
@@ -57,22 +55,27 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
         mediaType: type
       });
 
-      // Save to Firestore
+      // Save to Firestore using unified matrix structure
       addDoc(collection(firestore, "users", user.uid, "meetingAudits"), {
         userId: user.uid,
         mediaType: type,
-        scores: result.scores,
-        issuesDetected: result.issues_detected,
-        behavioralInsights: result.behavioral_insights || [],
-        summary: result.summary,
-        actionItems: result.action_items,
+        fullMatrixResult: result,
+        scores: {
+          clarity: result.clarityAndArticulation.pronunciation.score * 2,
+          productivity: result.totalOverallScore * 2,
+          participation: result.toneAndEngagement.encouragingParticipation.score * 2,
+          actionability: result.clarificationsAndFollowUps.providingNextSteps.score * 2,
+          tone: result.toneAndEngagement.appropriateTone.score * 2,
+        },
+        summary: result.summary.keyStrengths,
+        actionItems: [result.summary.areasOfImprovement],
         createdAt: new Date().toISOString(),
       });
 
-      onResult(result);
+      onResult({ ...result, type: 'matrix' });
       toast({
         title: "Analysis Complete",
-        description: `Your ${type} recording has been analyzed.`,
+        description: `Your ${type} recording has been analyzed against the Quality Matrix.`,
       });
     } catch (error) {
       toast({
@@ -95,7 +98,7 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
           <div>
             <CardTitle className="text-xl capitalize">{type} Auditor</CardTitle>
             <CardDescription>
-              {type === 'audio' ? 'Analyze voice tone and content.' : 'Analyze behavior and engagement.'}
+              {type === 'audio' ? 'Analyze voice tone and content matrix.' : 'Analyze behavior and engagement matrix.'}
             </CardDescription>
           </div>
         </div>
@@ -130,7 +133,7 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
               Processing Large Media...
             </>
           ) : (
-            `Start ${type} Analysis`
+            `Start Matrix Analysis`
           )}
         </Button>
       </CardContent>
