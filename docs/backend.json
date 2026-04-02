@@ -5,7 +5,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a user of the AI Email & Meeting Quality Auditor application.",
+      "description": "Represents a user of the Video Insight application.",
       "properties": {
         "id": {
           "type": "string",
@@ -19,123 +19,63 @@
         "role": {
           "type": "string",
           "description": "The role assigned to the user.",
-          "enum": ["user", "qa", "admin", "trainer"]
+          "enum": ["user", "qa", "admin"]
         },
-        "trainingStatus": {
+        "subscriptionPlan": {
           "type": "string",
-          "enum": ["not_started", "in_progress", "completed"]
-        },
-        "qaClearance": {
-          "type": "string",
-          "enum": ["pending", "approved", "rejected"]
-        },
-        "monitoringPhase": {
-          "type": "object",
-          "properties": {
-            "isActive": { "type": "boolean" },
-            "startDate": { "type": "string", "format": "date-time" },
-            "auditsRequired": { "type": "number" },
-            "auditsCompleted": { "type": "number" }
-          }
+          "enum": ["free", "pro_6m", "pro_1y"]
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp indicating when the user account was created.",
           "format": "date-time"
         }
       },
       "required": ["id", "email", "role", "createdAt"]
     },
-    "EmailAudit": {
+    "Audit": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "EmailAudit",
+      "title": "Audit",
       "type": "object",
-      "description": "Stores AI and QA results of an email quality analysis.",
+      "description": "Centralized record for a behavioral and quality audit.",
       "properties": {
         "id": { "type": "string" },
         "userId": { "type": "string" },
-        "emailText": { "type": "string" },
-        "aiScores": {
+        "userEmail": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["audio", "video", "transcript"] },
+        "scores": {
           "type": "object",
-          "properties": {
-            "clarity": { "type": "number" },
-            "professionalism": { "type": "number" },
-            "grammar": { "type": "number" },
-            "tone": { "type": "number" },
-            "conciseness": { "type": "number" },
-            "structure": { "type": "number" }
-          }
+          "description": "Simplified aggregate scores for dashboard summaries."
         },
-        "qaAudit": {
+        "fullMatrixResult": {
           "type": "object",
-          "properties": {
-            "scores": {
-              "type": "object",
-              "properties": {
-                "greeting": { "type": "number" },
-                "grammar": { "type": "number" },
-                "tone": { "type": "number" },
-                "clarity": { "type": "number" },
-                "compliance": { "type": "number" },
-                "closing": { "type": "number" }
-              }
-            },
-            "isFatalError": { "type": "boolean" },
-            "fatalErrorReason": { "type": "string" },
-            "strengths": { "type": "array", "items": { "type": "string" } },
-            "improvements": { "type": "array", "items": { "type": "string" } },
-            "coachingRecommendation": { "type": "string" },
-            "status": { "type": "string", "enum": ["pass", "fail"] },
-            "complianceScore": { "type": "number" },
-            "responseTimeMinutes": { "type": "number" },
-            "slaStatus": { "type": "string", "enum": ["met", "breached"] },
-            "auditedBy": { "type": "string" },
-            "updatedAt": { "type": "string", "format": "date-time" }
-          }
+          "description": "The detailed 7-indicator quality matrix result from AI analysis."
         },
-        "createdAt": { "type": "string", "format": "date-time" }
-      }
-    },
-    "MeetingAudit": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "MeetingAudit",
-      "type": "object",
-      "description": "Stores results of a meeting quality analysis.",
-      "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
         "summary": { "type": "string" },
+        "behavioralInsights": { "type": "array", "items": { "type": "string" } },
+        "transcriptText": { "type": "string", "description": "Original text if audit was transcript-based." },
         "qaAudit": {
           "type": "object",
           "properties": {
-            "scores": {
-              "type": "object",
-              "properties": {
-                "agendaClarity": { "type": "number" },
-                "communicationSkills": { "type": "number" },
-                "listeningAbility": { "type": "number" },
-                "actionItems": { "type": "number" },
-                "professionalBehavior": { "type": "number" }
-              }
-            },
-            "isFatalError": { "type": "boolean" },
             "status": { "type": "string", "enum": ["pass", "fail"] },
             "auditedBy": { "type": "string" },
             "updatedAt": { "type": "string", "format": "date-time" }
           }
         },
         "createdAt": { "type": "string", "format": "date-time" }
-      }
+      },
+      "required": ["userId", "mediaType", "fullMatrixResult", "createdAt"]
     },
     "ProcessIssue": {
       "title": "ProcessIssue",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
-        "problem": { "type": "string" },
-        "recommendation": { "type": "string" },
-        "reportedBy": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
         "status": { "type": "string", "enum": ["open", "resolved"] },
+        "reportedBy": { "type": "string" },
+        "reportedByEmail": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       }
     }
@@ -154,27 +94,19 @@
         }
       },
       {
-        "path": "/users/{userId}/emailAudits/{emailAuditId}",
+        "path": "/audits/{auditId}",
         "definition": {
-          "entityName": "EmailAudit",
-          "schema": { "$ref": "#/backend/entities/EmailAudit" },
-          "description": "Subcollection for email audits."
+          "entityName": "Audit",
+          "schema": { "$ref": "#/backend/entities/Audit" },
+          "description": "Global collection for all automated and QA-reviewed audits."
         }
       },
       {
-        "path": "/users/{userId}/meetingAudits/{meetingAuditId}",
-        "definition": {
-          "entityName": "MeetingAudit",
-          "schema": { "$ref": "#/backend/entities/MeetingAudit" },
-          "description": "Subcollection for meeting audits."
-        }
-      },
-      {
-        "path": "/processIssues/{issueId}",
+        "path": "/issues/{issueId}",
         "definition": {
           "entityName": "ProcessIssue",
           "schema": { "$ref": "#/backend/entities/ProcessIssue" },
-          "description": "Global collection for process improvements identified by QA."
+          "description": "Tracker for systemic quality issues identified by QA."
         }
       }
     ]

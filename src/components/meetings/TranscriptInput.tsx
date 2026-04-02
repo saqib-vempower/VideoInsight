@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -6,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { FileText, Loader2, Send } from "lucide-react";
 import { auditTranscript } from "@/ai/flows/transcript-audit-flow";
-import { useUser, useFirestore } from "@/firebase";
-import { collection, addDoc } from "firebase/firestore";
+import { useUser, useFirestore, addDocumentNonBlocking } from "@/firebase";
+import { collection } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 
 interface TranscriptInputProps {
@@ -28,13 +29,13 @@ export function TranscriptInput({ onResult }: TranscriptInputProps) {
     try {
       const result = await auditTranscript({ transcriptText: text });
 
-      // Save to centralized 'audits' collection
-      addDoc(collection(firestore, "audits"), {
+      // Save to centralized 'audits' collection using non-blocking pattern
+      addDocumentNonBlocking(collection(firestore, "audits"), {
         userId: user.uid,
         userEmail: user.email,
         mediaType: 'transcript',
         scores: {
-          clarity: result.clarityAndArticulation.overallCategory === "Excellent" ? 10 : result.clarityAndArticulation.overallCategory === "Good" ? 8 : 5,
+          clarity: result.clarityAndArticulation.overallCategory === "Excellent" ? 10 : 7,
           productivity: result.knowledgeAndExpertise.overallCategory === "Excellent" ? 10 : 7,
           participation: result.toneAndEngagement.overallCategory === "Excellent" ? 10 : 7,
           actionability: result.clarificationsAndFollowUps.overallCategory === "Excellent" ? 10 : 7,
@@ -42,7 +43,7 @@ export function TranscriptInput({ onResult }: TranscriptInputProps) {
         },
         fullMatrixResult: result,
         summary: result.summary.keyStrengths,
-        actionItems: [result.summary.areasOfImprovement],
+        behavioralInsights: [result.summary.areasOfImprovement],
         transcriptText: text,
         createdAt: new Date().toISOString(),
       });
@@ -50,7 +51,7 @@ export function TranscriptInput({ onResult }: TranscriptInputProps) {
       onResult({ ...result, type: 'transcript' });
       toast({
         title: "Audit Complete",
-        description: "The presentation transcript has been successfully audited.",
+        description: "The transcript audit has been recorded.",
       });
     } catch (error) {
       toast({
@@ -73,14 +74,14 @@ export function TranscriptInput({ onResult }: TranscriptInputProps) {
           <div>
             <CardTitle className="text-xl">Transcript Auditor</CardTitle>
             <CardDescription>
-              Audit presentation transcripts against the 7-indicator matrix.
+              Linguistic audit based on the 7-indicator matrix.
             </CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <Textarea
-          placeholder="Paste meeting or presentation transcript here..."
+          placeholder="Paste presentation transcript here..."
           className="min-h-[200px] font-body text-sm resize-none"
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -93,12 +94,12 @@ export function TranscriptInput({ onResult }: TranscriptInputProps) {
           {loading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Auditing Text...
+              Processing Text...
             </>
           ) : (
             <>
               <Send className="mr-2 h-4 w-4" />
-              Start Transcript Analysis
+              Start Transcript Audit
             </>
           )}
         </Button>

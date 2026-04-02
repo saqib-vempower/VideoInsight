@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -7,9 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Mic, Video, Loader2, UploadCloud } from "lucide-react";
 import { virtualPresentationAudit } from "@/ai/flows/virtual-presentation-audit-flow";
-import { useUser, useFirestore } from "@/firebase";
+import { useUser, useFirestore, addDocumentNonBlocking } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
-import { collection, addDoc } from "firebase/firestore";
+import { collection } from "firebase/firestore";
 
 interface MeetingInputProps {
   type: 'audio' | 'video';
@@ -56,8 +57,8 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
         mediaType: type,
       });
 
-      // Save to root 'audits' collection
-      await addDoc(collection(firestore, "audits"), {
+      // Save to root 'audits' collection using non-blocking pattern
+      addDocumentNonBlocking(collection(firestore, "audits"), {
         userId: user.uid,
         userEmail: user.email,
         mediaType: type,
@@ -78,13 +79,13 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
       
       toast({
         title: "Analysis Complete",
-        description: `Your ${type} has been analyzed successfully.`,
+        description: `Your ${type} audit has been stored successfully.`,
       });
     } catch (error) {
       console.error("Analysis Error: ", error);
       toast({
         title: "Analysis Failed",
-        description: "An error occurred during the analysis. This could be due to file size or a server timeout.",
+        description: "An error occurred during analysis. Please try a smaller file.",
         variant: "destructive",
       });
     } finally {
@@ -102,7 +103,7 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
           <div>
             <CardTitle className="text-xl capitalize">{type} Auditor</CardTitle>
             <CardDescription>
-              {type === 'audio' ? 'Analyze voice tone and content matrix.' : 'Analyze behavior and engagement matrix.'}
+              {type === 'audio' ? 'Vocal tone and articulation analysis.' : 'Behavioral and engagement matrix analysis.'}
             </CardDescription>
           </div>
         </div>
@@ -115,7 +116,7 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
               <span className="text-sm font-medium">
                 {file ? file.name : `Click to upload ${type} file`}
               </span>
-              <span className="text-xs text-muted-foreground">Supports high-res media (Max 50MB)</span>
+              <span className="text-xs text-muted-foreground">Standardized 50MB Upload Limit</span>
             </div>
           </Label>
           <Input 
@@ -134,10 +135,10 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
           {loading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Processing Media...
+              Auditing Media...
             </>
           ) : (
-            `Start Matrix Analysis`
+            `Start Matrix Audit`
           )}
         </Button>
       </CardContent>
