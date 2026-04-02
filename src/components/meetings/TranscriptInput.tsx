@@ -1,14 +1,13 @@
-
-"use client";
+'use client';
 
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { FileText, Loader2, Send } from "lucide-react";
+import { Loader2, Send } from "lucide-react";
 import { auditTranscript } from "@/ai/flows/transcript-audit-flow";
-import { useUser, useFirestore, addDocumentNonBlocking } from "@/firebase";
-import { collection } from "firebase/firestore";
+import { useUser, useFirestore } from "@/firebase";
+import { collection, addDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 
 interface TranscriptInputProps {
@@ -16,91 +15,81 @@ interface TranscriptInputProps {
 }
 
 export function TranscriptInput({ onResult }: TranscriptInputProps) {
-  const [text, setText] = useState("");
+  const [transcript, setTranscript] = useState("");
   const [loading, setLoading] = useState(false);
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const handleAnalyze = async () => {
-    if (!text.trim() || !firestore || !user) return;
+  const handleAudit = async () => {
+    if (!transcript.trim() || !firestore || !user) {
+      toast({ title: "Cannot Proceed", description: "You must be logged in and provide a transcript.", variant: "destructive" });
+      return;
+    }
     setLoading(true);
 
     try {
-      const result = await auditTranscript({ transcriptText: text });
+      const result = await auditTranscript({ transcriptText: transcript });
 
-      // Save to centralized 'audits' collection using non-blocking pattern
-      addDocumentNonBlocking(collection(firestore, "audits"), {
-        userId: user.uid,
-        userEmail: user.email,
-        mediaType: 'transcript',
-        scores: {
-          clarity: result.clarityAndArticulation.overallCategory === "Excellent" ? 10 : 7,
-          productivity: result.knowledgeAndExpertise.overallCategory === "Excellent" ? 10 : 7,
-          participation: result.toneAndEngagement.overallCategory === "Excellent" ? 10 : 7,
-          actionability: result.clarificationsAndFollowUps.overallCategory === "Excellent" ? 10 : 7,
-          tone: result.toneAndEngagement.appropriateTone.score * 2,
-        },
-        fullMatrixResult: result,
-        summary: result.summary.keyStrengths,
-        behavioralInsights: [result.summary.areasOfImprovement],
-        transcriptText: text,
-        createdAt: new Date().toISOString(),
-      });
+      if (result) {
+        const auditData = {
+          userId: user.uid,
+          userEmail: user.email,
+          mediaType: 'transcript',
+          createdAt: new Date().toISOString(),
+          fullMatrixResult: result,
+          scores: {
+            clarity: result.clarityAndArticulation.score * 2,
+            productivity: result.totalOverallScore * 2,
+            participation: result.toneAndEngagement.score * 2,
+            actionability: result.knowledgeAndExpertise.score * 2,
+            tone: result.confidenceAndBodyLanguage.score * 2,
+          },
+          // Corrected property access based on the AI flow's source code
+          summary: result.summary.keyStrengths,
+          actionItems: [result.summary.areasOfImprovement],
+        };
 
-      onResult({ ...result, type: 'transcript' });
-      toast({
-        title: "Audit Complete",
-        description: "The transcript audit has been recorded.",
-      });
-    } catch (error) {
-      toast({
-        title: "Audit Failed",
-        description: "An error occurred during transcript analysis.",
-        variant: "destructive",
-      });
+        const docRef = await addDoc(collection(firestore, "audits"), auditData);
+
+        onResult({ ...auditData, id: docRef.id });
+
+        toast({ title: "Analysis Complete & Saved", description: "Your transcript audit has been saved." });
+      } else {
+        throw new Error("AI analysis failed to produce a result.");
+      }
+    } catch (error: any) {
+      const errorMessage = error.message || "An unknown error occurred.";
+      console.error("Full Analysis Error: ", error);
+      toast({ title: "Analysis Failed", description: `Error: ${errorMessage}`, variant: "destructive" });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Card className="hover:border-primary/50 transition-colors shadow-sm">
+    <Card className="hover:border-primary/50 transition-colors">
       <CardHeader>
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-primary/10 rounded-lg">
-            <FileText className="h-6 w-6 text-primary" />
-          </div>
-          <div>
-            <CardTitle className="text-xl">Transcript Auditor</CardTitle>
-            <CardDescription>
-              Linguistic audit based on the 7-indicator matrix.
-            </CardDescription>
-          </div>
-        </div>
+        <CardTitle>Transcript Auditor</CardTitle>
+        <CardDescription>Paste meeting transcript here for a full analysis based on our 7-indicator matrix.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <Textarea
-          placeholder="Paste presentation transcript here..."
-          className="min-h-[200px] font-body text-sm resize-none"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
+          placeholder="Paste your meeting transcript here..."
+          value={transcript}
+          onChange={(e) => setTranscript(e.target.value)}
+          className="h-40"
+          disabled={loading}
         />
-        <Button 
-          onClick={handleAnalyze} 
-          disabled={!text.trim() || loading} 
+        <Button
+          onClick={handleAudit}
+          disabled={!transcript.trim() || loading}
           className="w-full h-11"
         >
           {loading ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Processing Text...
-            </>
+            <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Processing Text...</>
           ) : (
-            <>
-              <Send className="mr-2 h-4 w-4" />
-              Start Transcript Audit
-            </>
+            <><Send className="mr-2 h-4 w-4" />Start Transcript Audit</>
           )}
         </Button>
       </CardContent>

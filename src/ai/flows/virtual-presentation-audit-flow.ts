@@ -1,9 +1,9 @@
 'use server';
 /**
- * @fileOverview AI agent for auditing presentations from media (video/audio) based on a 7-indicator quality matrix.
+ * @fileOverview AI agent for auditing virtual presentations based on a 7-indicator quality matrix.
  * 
- * - mediaPresentationAudit - Analyzes audio or video media to provide structured scores, justifications, 
- *   and summaries based on Articulation, Engagement, Body Language/Tone, Expertise, Feedback, 
+ * - virtualPresentationAudit - Analyzes video media to provide structured scores, justifications, 
+ *   and summaries based on Articulation, Engagement, Body Language, Expertise, Feedback, 
  *   Follow-ups, and Timing.
  */
 
@@ -15,13 +15,12 @@ const AspectScoreSchema = z.object({
   reason: z.string().describe("Brief justification for the score."),
 });
 
-const MediaPresentationAuditInputSchema = z.object({
-  mediaDataUri: z.string().describe("Audio or video as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
-  mediaType: z.enum(['audio', 'video']).describe("The type of media being analyzed."),
+const VirtualPresentationAuditInputSchema = z.object({
+  mediaDataUri: z.string().describe("Video as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
 });
-export type MediaPresentationAuditInput = z.infer<typeof MediaPresentationAuditInputSchema>;
+export type VirtualPresentationAuditInput = z.infer<typeof VirtualPresentationAuditInputSchema>;
 
-const MediaPresentationAuditOutputSchema = z.object({
+const VirtualPresentationAuditOutputSchema = z.object({
   clarityAndArticulation: z.object({
     pronunciation: AspectScoreSchema,
     pacingAndSpeed: AspectScoreSchema,
@@ -37,9 +36,9 @@ const MediaPresentationAuditOutputSchema = z.object({
     overallCategory: z.enum(["Poor", "Average", "Good", "Excellent"]),
   }),
   confidenceAndBodyLanguage: z.object({
-    posture: AspectScoreSchema.describe("For audio: Infer confidence from vocal posture and assertiveness."),
-    eyeContact: AspectScoreSchema.describe("For audio: Infer focus and clarity of direction."),
-    gestures: AspectScoreSchema.describe("For audio: Analyze verbal emphasis and rhythm."),
+    posture: AspectScoreSchema,
+    eyeContact: AspectScoreSchema,
+    gestures: AspectScoreSchema,
     overallCategory: z.enum(["Poor", "Average", "Good", "Excellent"]),
   }),
   knowledgeAndExpertise: z.object({
@@ -74,15 +73,15 @@ const MediaPresentationAuditOutputSchema = z.object({
     areasOfImprovement: z.string().describe("Summary of the key areas of improvement for the presenter."),
   }),
 });
-export type MediaPresentationAuditOutput = z.infer<typeof MediaPresentationAuditOutputSchema>;
+export type VirtualPresentationAuditOutput = z.infer<typeof VirtualPresentationAuditOutputSchema>;
 
 const presentationAuditPrompt = ai.definePrompt({
   name: 'presentationAuditPrompt',
-  input: { schema: MediaPresentationAuditInputSchema },
-  output: { schema: MediaPresentationAuditOutputSchema },
-  prompt: `You are an expert Presentation Quality Auditor. Analyze the uploaded {{mediaType}} media carefully based on the following matrix.
+  input: { schema: VirtualPresentationAuditInputSchema },
+  output: { schema: VirtualPresentationAuditOutputSchema },
+  prompt: `You are an expert Virtual Presentation Quality Auditor. Analyze the uploaded presentation video carefully based on the following matrix.
 
-=== PRESENTATION QUALITY MATRIX ===
+=== VIRTUAL PRESENTATION QUALITY MATRIX ===
 
 1. CLARITY AND ARTICULATION
    - Aspects: Pronunciation, Pacing and Speed, Simple and Concise Language.
@@ -90,28 +89,27 @@ const presentationAuditPrompt = ai.definePrompt({
 
 2. TONE AND ENGAGEMENT
    - Aspects: Audience Connection, Energy and Enthusiasm, Encouraging Participation, Interactive Content, Appropriate Tone.
-   - Goals: Ask questions (vibe checks), engage with audience, use formal/professional language.
+   - Goals: Ask questions (vibe checks), engage with emojis, use formal/professional language.
 
-3. CONFIDENCE AND BEHAVIOR (For Video: Body Language / For Audio: Vocal Confidence)
-   - Aspects: Presence/Posture, Focus/Eye Contact, Emphasis/Gestures.
-   - Goals Video: Camera at eye level, upright posture, consistent eye contact, natural gestures.
-   - Goals Audio: Infer confidence from assertive vocal delivery, lack of filler words, and steady rhythm.
+3. CONFIDENCE AND BODY LANGUAGE
+   - Aspects: Posture, Eye Contact, Gestures.
+   - Goals: Camera at eye level, upright posture, consistent eye contact with camera, natural gestures.
 
 4. KNOWLEDGE AND EXPERTISE
    - Aspects: Depth of Understanding, Clear Explanations, Query Management, Ability to Answer Questions.
-   - Goals: Speak beyond content, do not just read text, manage queries efficiently, summarize key takeaways.
+   - Goals: Speak beyond slides, do not just read text, manage chat queries efficiently, summarize key takeaways.
 
 5. FEEDBACK MECHANISM
    - Aspects: Final Feedback, Timely Follow-Up, Real-Time Feedback.
-   - Goals: Use polls/questions, share results promptly, address feedback consistently.
+   - Goals: Use polls, share results promptly, address feedback consistently.
 
 6. CLARIFICATIONS AND FOLLOW-UPS
    - Aspects: Encouraging Questions, Providing Next Steps, Concise Responses, Revisit Key Points.
-   - Goals: Welcoming environment for queries, clear milestones, avoid lengthy explanations.
+   - Goals: Welcoming environment for queries, clear weekly milestones, avoid lengthy explanations.
 
 7. TIMING
    - Aspects: Time for Interaction, Joining on Time, Ending on Time.
-   - Goals: Allocate Q&A time, stick to agenda.
+   - Goals: Allocate Q&A time, send reminders, stick to agenda.
 
 === SCORING GUIDE ===
 5 - Excellent: Fully meets criteria.
@@ -120,14 +118,14 @@ const presentationAuditPrompt = ai.definePrompt({
 2 - Below Avg: Struggles to meet criteria.
 1 - Poor: Does not meet criteria.
 
-Analyze the {{mediaType}}: {{media url=mediaDataUri}}`,
+Analyze the Video: {{media url=mediaDataUri}}`,
 });
 
-const mediaPresentationAuditFlow = ai.defineFlow(
+const virtualPresentationAuditFlow = ai.defineFlow(
   {
-    name: 'mediaPresentationAuditFlow',
-    inputSchema: MediaPresentationAuditInputSchema,
-    outputSchema: MediaPresentationAuditOutputSchema,
+    name: 'virtualPresentationAuditFlow',
+    inputSchema: VirtualPresentationAuditInputSchema,
+    outputSchema: VirtualPresentationAuditOutputSchema,
   },
   async (input) => {
     const { output } = await presentationAuditPrompt(input);
@@ -135,6 +133,6 @@ const mediaPresentationAuditFlow = ai.defineFlow(
   }
 );
 
-export async function virtualPresentationAudit(input: MediaPresentationAuditInput): Promise<MediaPresentationAuditOutput> {
-  return mediaPresentationAuditFlow(input);
+export async function virtualPresentationAudit(input: VirtualPresentationAuditInput): Promise<VirtualPresentationAuditOutput> {
+  return virtualPresentationAuditFlow(input);
 }

@@ -1,5 +1,4 @@
-
-"use client";
+'use client';
 
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -8,9 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Mic, Video, Loader2, UploadCloud } from "lucide-react";
 import { virtualPresentationAudit } from "@/ai/flows/virtual-presentation-audit-flow";
-import { useUser, useFirestore, addDocumentNonBlocking } from "@/firebase";
+import { audioAudit } from "@/ai/flows/audio-audit-flow"; // Import the new audio audit flow
+import { useUser, useFirestore } from "@/firebase";
+import { collection, addDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
-import { collection } from "firebase/firestore";
 
 interface MeetingInputProps {
   type: 'audio' | 'video';
@@ -28,11 +28,7 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
     if (e.target.files && e.target.files[0]) {
       const selectedFile = e.target.files[0];
       if (selectedFile.size > 50 * 1024 * 1024) { // 50MB limit
-        toast({
-          title: "File too large",
-          description: "Please upload a file smaller than 50MB.",
-          variant: "destructive",
-        });
+        toast({ title: "File too large", description: "Please upload a file smaller than 50MB.", variant: "destructive" });
         return;
       }
       setFile(selectedFile);
@@ -40,7 +36,10 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
   };
 
   const handleAnalyze = async () => {
-    if (!file || !user || !firestore) return;
+    if (!file || !firestore || !user) {
+      toast({ title: "Cannot Proceed", description: "You must be logged in and select a file.", variant: "destructive" });
+      return;
+    }
     setLoading(true);
 
     try {
@@ -52,42 +51,62 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
       reader.readAsDataURL(file);
       const dataUri = await dataUriPromise;
 
-      const result = await virtualPresentationAudit({
-        mediaDataUri: dataUri,
-        mediaType: type,
-      });
+      let result: any;
+      let auditData: any;
 
-      // Save to root 'audits' collection using non-blocking pattern
-      addDocumentNonBlocking(collection(firestore, "audits"), {
-        userId: user.uid,
-        userEmail: user.email,
-        mediaType: type,
-        scores: {
-          clarity: result.clarityAndArticulation.overallCategory === "Excellent" ? 10 : 8,
-          productivity: result.knowledgeAndExpertise.overallCategory === "Excellent" ? 10 : 8,
-          participation: result.toneAndEngagement.overallCategory === "Excellent" ? 10 : 8,
-          actionability: result.clarificationsAndFollowUps.overallCategory === "Excellent" ? 10 : 8,
-          tone: result.toneAndEngagement.appropriateTone.score * 2,
-        },
-        fullMatrixResult: result,
-        summary: result.finalSummary.keyStrengths,
-        behavioralInsights: [result.finalSummary.areasOfImprovement],
-        createdAt: new Date().toISOString(),
-      });
+      if (type === 'video') {
+        result = await virtualPresentationAudit({ mediaDataUri: dataUri });
+        if (result) {
+          auditData = {
+            userId: user.uid,
+            userEmail: user.email,
+            mediaType: type,
+            createdAt: new Date().toISOString(),
+            fullMatrixResult: result,
+            scores: {
+              clarity: result.clarityAndArticulation.pronunciation.score * 2,
+              productivity: result.totalOverallScore * 2,
+              participation: result.toneAndEngagement.encouragingParticipation.score * 2,
+              actionability: result.clarificationsAndFollowUps.providingNextSteps.score * 2,
+              tone: result.toneAndEngagement.appropriateTone.score * 2,
+            },
+            summary: result.finalSummary.keyStrengths,
+            actionItems: [result.finalSummary.areasOfImprovement],
+          };
+        }
+      } else if (type === 'audio') {
+        result = await audioAudit({ mediaDataUri: dataUri });
+        if (result) {
+          auditData = {
+            userId: user.uid,
+            userEmail: user.email,
+            mediaType: type,
+            createdAt: new Date().toISOString(),
+            fullMatrixResult: result,
+            scores: {
+              clarity: result.clarityAndArticulation.pronunciation.score * 2,
+              productivity: result.totalOverallScore * 2,
+              participation: result.toneAndEngagement.energyAndEnthusiasm.score * 2, // Mapped to energy
+              actionability: result.knowledgeAndExpertise.clearExplanations.score * 2, // Mapped to clarity of explanation
+              tone: result.toneAndEngagement.appropriateTone.score * 2,
+            },
+            summary: result.finalSummary.keyStrengths,
+            actionItems: [result.finalSummary.areasOfImprovement],
+          };
+        }
+      }
 
-      onResult({ ...result, type: 'matrix', mediaType: type });
-      
-      toast({
-        title: "Analysis Complete",
-        description: `Your ${type} audit has been stored successfully.`,
-      });
-    } catch (error) {
-      console.error("Analysis Error: ", error);
-      toast({
-        title: "Analysis Failed",
-        description: "An error occurred during analysis. Please try a smaller file.",
-        variant: "destructive",
-      });
+      if (auditData) {
+        const docRef = await addDoc(collection(firestore, "audits"), auditData);
+        onResult({ ...auditData, id: docRef.id });
+        toast({ title: "Analysis Complete & Saved", description: `Your ${type} audit has been saved.` });
+      } else {
+        throw new Error("AI analysis failed to produce a result.");
+      }
+    } catch (error: any) {
+      const errorMessage = error.message || "An unknown error occurred.";
+      console.error("Full Analysis Error: ", error);
+      toast({ title: "Analysis Failed", description: `Error: ${errorMessage}`, variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -103,7 +122,7 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
           <div>
             <CardTitle className="text-xl capitalize">{type} Auditor</CardTitle>
             <CardDescription>
-              {type === 'audio' ? 'Vocal tone and articulation analysis.' : 'Behavioral and engagement matrix analysis.'}
+              {type === 'audio' ? 'Analyze voice tone and content matrix.' : 'Analyze behavior and engagement matrix.'}
             </CardDescription>
           </div>
         </div>
@@ -113,33 +132,14 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
           <Label htmlFor={`${type}-file`} className="cursor-pointer">
             <div className="border-2 border-dashed border-muted rounded-lg p-8 flex flex-col items-center gap-2 hover:bg-muted/50 transition-colors">
               <UploadCloud className="h-10 w-10 text-muted-foreground" />
-              <span className="text-sm font-medium">
-                {file ? file.name : `Click to upload ${type} file`}
-              </span>
-              <span className="text-xs text-muted-foreground">Standardized 50MB Upload Limit</span>
+              <span className="text-sm font-medium">{file ? file.name : `Click to upload ${type} file`}</span>
+              <span className="text-xs text-muted-foreground">Supports media up to 50MB</span>
             </div>
           </Label>
-          <Input 
-            id={`${type}-file`} 
-            type="file" 
-            className="hidden" 
-            accept={type === 'audio' ? "audio/*" : "video/*"}
-            onChange={handleFileChange}
-          />
+          <Input id={`${type}-file`} type="file" className="hidden" accept={type === 'audio' ? "audio/*" : "video/*"} onChange={handleFileChange} />
         </div>
-        <Button 
-          onClick={handleAnalyze} 
-          disabled={!file || loading} 
-          className="w-full h-11"
-        >
-          {loading ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Auditing Media...
-            </>
-          ) : (
-            `Start Matrix Audit`
-          )}
+        <Button onClick={handleAnalyze} disabled={!file || loading} className="w-full h-11">
+          {loading ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />Analyzing...</>) : (`Start Matrix Analysis`)}
         </Button>
       </CardContent>
     </Card>
