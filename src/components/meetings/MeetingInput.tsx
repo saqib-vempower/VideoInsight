@@ -1,5 +1,4 @@
-
-"use client;"
+"use client";
 
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -8,8 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Mic, Video, Loader2, UploadCloud } from "lucide-react";
 import { virtualPresentationAudit } from "@/ai/flows/virtual-presentation-audit-flow";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
+import { collection, addDoc } from "firebase/firestore";
 
 interface MeetingInputProps {
   type: 'audio' | 'video';
@@ -20,15 +20,16 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const { user } = useUser();
+  const firestore = useFirestore();
   const { toast } = useToast();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const selectedFile = e.target.files[0];
-      if (selectedFile.size > 200 * 1024 * 1024) { // 200MB limit
+      if (selectedFile.size > 50 * 1024 * 1024) { // 50MB limit
         toast({
           title: "File too large",
-          description: "Please upload a file smaller than 200MB.",
+          description: "Please upload a file smaller than 50MB.",
           variant: "destructive",
         });
         return;
@@ -38,7 +39,7 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
   };
 
   const handleAnalyze = async () => {
-    if (!file || !user) return;
+    if (!file || !user || !firestore) return;
     setLoading(true);
 
     try {
@@ -50,23 +51,35 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
       reader.readAsDataURL(file);
       const dataUri = await dataUriPromise;
 
-      if (type === 'video') {
-        const result = await virtualPresentationAudit({
-          mediaDataUri: dataUri,
-          userId: user.uid, // Pass the user's ID
-        });
-        onResult(result);
-        toast({
-          title: "Analysis Complete",
-          description: `Your video has been analyzed successfully.`,
-        });
-      } else {
-        // Handle audio analysis if needed
-        toast({
-          title: "Audio Analysis Not Implemented",
-          description: "Audio analysis is not yet supported in this component.",
-        });
-      }
+      const result = await virtualPresentationAudit({
+        mediaDataUri: dataUri,
+        mediaType: type,
+      });
+
+      // Save to root 'audits' collection
+      await addDoc(collection(firestore, "audits"), {
+        userId: user.uid,
+        userEmail: user.email,
+        mediaType: type,
+        scores: {
+          clarity: result.clarityAndArticulation.overallCategory === "Excellent" ? 10 : 8,
+          productivity: result.knowledgeAndExpertise.overallCategory === "Excellent" ? 10 : 8,
+          participation: result.toneAndEngagement.overallCategory === "Excellent" ? 10 : 8,
+          actionability: result.clarificationsAndFollowUps.overallCategory === "Excellent" ? 10 : 8,
+          tone: result.toneAndEngagement.appropriateTone.score * 2,
+        },
+        fullMatrixResult: result,
+        summary: result.finalSummary.keyStrengths,
+        behavioralInsights: [result.finalSummary.areasOfImprovement],
+        createdAt: new Date().toISOString(),
+      });
+
+      onResult({ ...result, type: 'matrix', mediaType: type });
+      
+      toast({
+        title: "Analysis Complete",
+        description: `Your ${type} has been analyzed successfully.`,
+      });
     } catch (error) {
       console.error("Analysis Error: ", error);
       toast({
@@ -102,7 +115,7 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
               <span className="text-sm font-medium">
                 {file ? file.name : `Click to upload ${type} file`}
               </span>
-              <span className="text-xs text-muted-foreground">Supports high-res media (Max 200MB)</span>
+              <span className="text-xs text-muted-foreground">Supports high-res media (Max 50MB)</span>
             </div>
           </Label>
           <Input 
@@ -121,7 +134,7 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
           {loading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Processing Large Media...
+              Processing Media...
             </>
           ) : (
             `Start Matrix Analysis`
