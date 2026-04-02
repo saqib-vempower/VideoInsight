@@ -51,6 +51,32 @@ export default function AuditDashboardPage() {
 
   const { data: audits, isLoading } = useCollection(auditsQuery);
 
+  const calculateTotalSum = (m: any) => {
+    if (!m) return 0;
+    let sum = 0;
+    const categories = [
+      'clarityAndArticulation',
+      'toneAndEngagement',
+      'confidenceAndBodyLanguage',
+      'knowledgeAndExpertise',
+      'feedbackMechanism',
+      'clarificationsAndFollowUps',
+      'timing'
+    ];
+    
+    categories.forEach(catKey => {
+      const category = m[catKey];
+      if (category) {
+        Object.entries(category).forEach(([key, value]) => {
+          if (key !== 'overallCategory' && typeof value === 'object' && value !== null && 'score' in value) {
+            sum += (value as any).score;
+          }
+        });
+      }
+    });
+    return sum;
+  };
+
   if (isUserLoading || isLoading) {
     return (
       <div className="min-h-screen flex flex-col bg-background">
@@ -64,12 +90,11 @@ export default function AuditDashboardPage() {
 
   const allAudits = audits || [];
   
-  // Calculate aggregate metrics
+  // Calculate aggregate metrics using the sum of matrix scores
   const totalAudits = allAudits.length;
-  const avgScore = totalAudits > 0 
+  const avgSum = totalAudits > 0 
     ? Math.round(allAudits.reduce((acc, curr) => {
-        const score = curr.fullMatrixResult?.totalOverallScore || 0;
-        return acc + score;
+        return acc + calculateTotalSum(curr.fullMatrixResult);
       }, 0) / totalAudits * 10) / 10
     : 0;
 
@@ -114,8 +139,8 @@ export default function AuditDashboardPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-4xl font-black text-primary">{avgScore}</div>
-              <p className="text-[10px] font-medium text-muted-foreground mt-1">Weighted matrix average</p>
+              <div className="text-4xl font-black text-primary">{avgSum}</div>
+              <p className="text-[10px] font-medium text-muted-foreground mt-1">Weighted matrix sum average (Max 125)</p>
             </CardContent>
           </Card>
 
@@ -175,10 +200,11 @@ export default function AuditDashboardPage() {
                 <TableHeader>
                   <TableRow className="bg-muted/50 font-bold">
                     <TableHead rowSpan={2} className="min-w-[180px] border-r">Audit Info</TableHead>
-                    <TableHead rowSpan={2} className="text-center border-r font-black text-primary bg-primary/5">
+                    <TableHead rowSpan={2} className="text-center border-r font-black text-primary bg-primary/5 min-w-[100px]">
                       <div className="flex flex-col items-center gap-1">
                         <Award className="h-4 w-4" />
                         Total Score
+                        <span className="text-[9px] font-normal opacity-70">(Sum of All)</span>
                       </div>
                     </TableHead>
                     <TableHead rowSpan={2} className="text-center border-r">Media Access</TableHead>
@@ -228,6 +254,7 @@ export default function AuditDashboardPage() {
                   ) : (
                     allAudits.map((audit) => {
                       const m = audit.fullMatrixResult;
+                      const totalSum = calculateTotalSum(m);
                       return (
                         <TableRow 
                           key={audit.id} 
@@ -246,8 +273,8 @@ export default function AuditDashboardPage() {
                             </div>
                           </TableCell>
 
-                          <TableCell className="border-r text-center font-black text-lg text-primary bg-primary/5">
-                            {m?.totalOverallScore ? Math.round(m.totalOverallScore * 10) / 10 : "-"}
+                          <TableCell className="border-r text-center font-black text-xl text-primary bg-primary/5">
+                            {totalSum || "-"}
                           </TableCell>
                           
                           <TableCell className="border-r text-center">
