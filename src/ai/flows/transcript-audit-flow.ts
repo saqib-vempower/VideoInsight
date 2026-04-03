@@ -93,7 +93,7 @@ Analyze the Transcript:
 {{{transcript}}}`,
 });
 
-export const transcriptAuditFlow = ai.defineFlow(
+const transcriptAuditFlow = ai.defineFlow(
   {
     name: 'transcriptAuditFlow',
     inputSchema: TranscriptAuditInputSchema,
@@ -104,3 +104,11 @@ export const transcriptAuditFlow = ai.defineFlow(
     return output!;
   }
 );
+
+/**
+ * Server Action wrapper for the transcript audit flow.
+ * Calling this from a client component is safe and performant.
+ */
+export async function transcriptAudit(input: TranscriptAuditInput): Promise<TranscriptAuditOutput> {
+  return transcriptAuditFlow(input);
+}
