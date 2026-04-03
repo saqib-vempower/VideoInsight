@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Mic, Video, Loader2, UploadCloud } from "lucide-react";
 import { virtualPresentationAudit } from "@/ai/flows/virtual-presentation-audit-flow";
-import { audioAudit } from "@/ai/flows/audio-audit-flow"; // Import the new audio audit flow
+import { audioAudit } from "@/ai/flows/audio-audit-flow";
 import { useUser, useFirestore } from "@/firebase";
 import { collection, addDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
@@ -56,57 +56,30 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
 
       if (type === 'video') {
         result = await virtualPresentationAudit({ mediaDataUri: dataUri });
-        if (result) {
-          auditData = {
-            userId: user.uid,
-            userEmail: user.email,
-            mediaType: type,
-            createdAt: new Date().toISOString(),
-            fullMatrixResult: result,
-            scores: {
-              clarity: result.clarityAndArticulation.pronunciation.score * 2,
-              productivity: result.totalOverallScore * 2,
-              participation: result.toneAndEngagement.encouragingParticipation.score * 2,
-              actionability: result.clarificationsAndFollowUps.providingNextSteps.score * 2,
-              tone: result.toneAndEngagement.appropriateTone.score * 2,
-            },
-            summary: result.finalSummary.keyStrengths,
-            actionItems: [result.finalSummary.areasOfImprovement],
-          };
-        }
       } else if (type === 'audio') {
         result = await audioAudit({ mediaDataUri: dataUri });
-        if (result) {
-          auditData = {
-            userId: user.uid,
-            userEmail: user.email,
-            mediaType: type,
-            createdAt: new Date().toISOString(),
-            fullMatrixResult: result,
-            scores: {
-              clarity: result.clarityAndArticulation.pronunciation.score * 2,
-              productivity: result.totalOverallScore * 2,
-              participation: result.toneAndEngagement.energyAndEnthusiasm.score * 2, // Mapped to energy
-              actionability: result.knowledgeAndExpertise.clearExplanations.score * 2, // Mapped to clarity of explanation
-              tone: result.toneAndEngagement.appropriateTone.score * 2,
-            },
-            summary: result.finalSummary.keyStrengths,
-            actionItems: [result.finalSummary.areasOfImprovement],
-          };
-        }
       }
 
-      if (auditData) {
+      if (result) {
+        auditData = {
+          userId: user.uid,
+          userEmail: user.email,
+          mediaType: type,
+          createdAt: new Date().toISOString(),
+          fullMatrixResult: result,
+          summary: result.finalSummary?.keyStrengths || result.summary?.keyStrengths,
+          actionItems: [result.finalSummary?.areasOfImprovement || result.summary?.areasOfImprovement],
+        };
+        
         const docRef = await addDoc(collection(firestore, "audits"), auditData);
         onResult({ ...auditData, id: docRef.id });
-        toast({ title: "Analysis Complete & Saved", description: `Your ${type} audit has been saved.` });
+        toast({ title: "Analysis Complete & Saved", description: `Your ${type} audit has been saved to root collections.` });
       } else {
         throw new Error("AI analysis failed to produce a result.");
       }
     } catch (error: any) {
-      const errorMessage = error.message || "An unknown error occurred.";
       console.error("Full Analysis Error: ", error);
-      toast({ title: "Analysis Failed", description: `Error: ${errorMessage}`, variant: "destructive" });
+      toast({ title: "Analysis Failed", description: error.message || "An unknown error occurred.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -122,7 +95,7 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
           <div>
             <CardTitle className="text-xl capitalize">{type} Auditor</CardTitle>
             <CardDescription>
-              {type === 'audio' ? 'Analyze voice tone and content matrix.' : 'Analyze behavior and engagement matrix.'}
+              {type === 'audio' ? 'Vocal tone and engagement matrix.' : 'Visual behavior and presence matrix.'}
             </CardDescription>
           </div>
         </div>

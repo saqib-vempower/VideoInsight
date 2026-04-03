@@ -8,7 +8,7 @@ import { Loader2, Send } from "lucide-react";
 import { useUser, useFirestore } from "@/firebase";
 import { collection, addDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
-import { transcriptAudit } from "@/ai/flows/transcript-audit-flow";
+import { transcriptAuditAction } from "@/ai/flows/transcript-audit-flow";
 
 interface TranscriptInputProps {
   onResult: (result: any) => void;
@@ -29,8 +29,8 @@ export function TranscriptInput({ onResult }: TranscriptInputProps) {
     setLoading(true);
 
     try {
-      // Call the server action directly. Next.js handles the client-to-server boundary.
-      const result = await transcriptAudit({ transcript });
+      // Call the server action directly.
+      const result = await transcriptAuditAction({ transcript });
 
       if (result) {
         const auditData = {

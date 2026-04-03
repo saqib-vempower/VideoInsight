@@ -16,7 +16,6 @@ const CategoryEnum = z.enum(["Poor", "Average", "Good", "Excellent"]);
 const TranscriptAuditInputSchema = z.object({
   transcript: z.string().describe("The full text transcript of the meeting."),
 });
-export type TranscriptAuditInput = z.infer<typeof TranscriptAuditInputSchema>;
 
 const TranscriptAuditOutputSchema = z.object({
   clarityAndArticulation: z.object({
@@ -71,6 +70,8 @@ const TranscriptAuditOutputSchema = z.object({
     areasOfImprovement: z.string().describe("Summary of the key areas of improvement based on the transcript."),
   }),
 });
+
+export type TranscriptAuditInput = z.infer<typeof TranscriptAuditInputSchema>;
 export type TranscriptAuditOutput = z.infer<typeof TranscriptAuditOutputSchema>;
 
 const transcriptAuditPrompt = ai.definePrompt({
@@ -107,8 +108,7 @@ const transcriptAuditFlow = ai.defineFlow(
 
 /**
  * Server Action wrapper for the transcript audit flow.
- * Calling this from a client component is safe and performant.
  */
-export async function transcriptAudit(input: TranscriptAuditInput): Promise<TranscriptAuditOutput> {
+export async function transcriptAuditAction(input: TranscriptAuditInput): Promise<TranscriptAuditOutput> {
   return transcriptAuditFlow(input);
 }
