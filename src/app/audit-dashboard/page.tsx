@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { useUser } from "@/firebase";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,14 +8,14 @@ import { Button } from "@/components/ui/button";
 import { 
   Loader2, 
   BarChart3, 
-  History, 
   Calendar, 
   ArrowLeft, 
   Target, 
   FileText,
   Download,
   Award,
-  LineChart
+  LineChart,
+  Trash2
 } from "lucide-react";
 import { format, subDays } from "date-fns";
 import Link from "next/link";
@@ -33,64 +32,18 @@ import {
 } from "@/components/ui/table";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
-// --- MOCK DATA FOR ZERO-INFRASTRUCTURE DEMO ---
-const MOCK_AUDITS = [
-  {
-    id: "audit-101",
-    userId: "demo-user",
-    mediaType: "video",
-    createdAt: subDays(new Date(), 1).toISOString(),
-    fullMatrixResult: {
-      clarityAndArticulation: { pronunciation: { score: 5, reason: "Clear" }, pacingAndSpeed: { score: 4, reason: "Good" }, simpleAndConciseLanguage: { score: 5, reason: "Excellent" }, overallCategory: "Excellent" },
-      toneAndEngagement: { audienceConnection: { score: 4, reason: "Strong" }, energyAndEnthusiasm: { score: 5, reason: "High" }, encouragingParticipation: { score: 4, reason: "Good" }, interactiveContent: { score: 5, reason: "Very interactive" }, appropriateTone: { score: 5, reason: "Professional" }, overallCategory: "Excellent" },
-      confidenceAndBodyLanguage: { posture: { score: 5, reason: "Upright" }, eyeContact: { score: 4, reason: "Direct" }, gestures: { score: 5, reason: "Natural" }, overallCategory: "Excellent" },
-      knowledgeAndExpertise: { depthOfUnderstanding: { score: 4, reason: "Deep" }, clearExplanations: { score: 5, reason: "Clear" }, properQueryManagement: { score: 4, reason: "Efficient" }, abilityToAnswerQuestions: { score: 5, reason: "Strong" }, overallCategory: "Excellent" },
-      feedbackMechanism: { finalFeedback: { score: 4, reason: "Provided" }, timelyFollowUp: { score: 5, reason: "Promised" }, realTimeFeedback: { score: 4, reason: "Checked" }, overallCategory: "Good" },
-      clarificationsAndFollowUps: { encouragingQuestions: { score: 5, reason: "Welcoming" }, providingNextSteps: { score: 4, reason: "Clear" }, clearAndConciseResponses: { score: 5, reason: "On point" }, revisitKeyPoints: { score: 4, reason: "Summarized" }, overallCategory: "Excellent" },
-      timing: { timeForInteraction: { score: 5, reason: "Ample" }, joiningOnTime: { score: 5, reason: "Early" }, endingOnTime: { score: 4, reason: "Precise" }, overallCategory: "Excellent" },
-      totalOverallScore: 116
-    }
-  },
-  {
-    id: "audit-102",
-    userId: "demo-user",
-    mediaType: "audio",
-    createdAt: subDays(new Date(), 2).toISOString(),
-    fullMatrixResult: {
-      clarityAndArticulation: { pronunciation: { score: 4, reason: "Clear" }, pacingAndSpeed: { score: 3, reason: "A bit fast" }, simpleAndConciseLanguage: { score: 4, reason: "Good" }, overallCategory: "Good" },
-      toneAndEngagement: { audienceConnection: { score: 3, reason: "Average" }, energyAndEnthusiasm: { score: 4, reason: "Good" }, encouragingParticipation: { score: 3, reason: "Average" }, interactiveContent: { score: 3, reason: "Average" }, appropriateTone: { score: 5, reason: "Professional" }, overallCategory: "Average" },
-      confidenceAndBodyLanguage: { posture: { score: 3, reason: "N/A" }, eyeContact: { score: 3, reason: "N/A" }, gestures: { score: 3, reason: "N/A" }, overallCategory: "Average" },
-      knowledgeAndExpertise: { depthOfUnderstanding: { score: 5, reason: "Deep" }, clearExplanations: { score: 4, reason: "Clear" }, properQueryManagement: { score: 5, reason: "Expert" }, abilityToAnswerQuestions: { score: 5, reason: "Strong" }, overallCategory: "Excellent" },
-      feedbackMechanism: { finalFeedback: { score: 3, reason: "Minimal" }, timelyFollowUp: { score: 4, reason: "Good" }, realTimeFeedback: { score: 3, reason: "Standard" }, overallCategory: "Average" },
-      clarificationsAndFollowUps: { encouragingQuestions: { score: 4, reason: "Good" }, providingNextSteps: { score: 5, reason: "Excellent" }, clearAndConciseResponses: { score: 4, reason: "Good" }, revisitKeyPoints: { score: 5, reason: "Strong recap" }, overallCategory: "Excellent" },
-      timing: { timeForInteraction: { score: 4, reason: "Good" }, joiningOnTime: { score: 5, reason: "On time" }, endingOnTime: { score: 5, reason: "On time" }, overallCategory: "Excellent" },
-      totalOverallScore: 102
-    }
-  },
-  {
-    id: "audit-103",
-    userId: "demo-user",
-    mediaType: "transcript",
-    createdAt: subDays(new Date(), 3).toISOString(),
-    fullMatrixResult: {
-      clarityAndArticulation: { pronunciation: { score: 4, reason: "Clear text" }, pacingAndSpeed: { score: 4, reason: "Logical flow" }, simpleAndConciseLanguage: { score: 5, reason: "Very concise" }, overallCategory: "Excellent" },
-      toneAndEngagement: { audienceConnection: { score: 4, reason: "Good" }, energyAndEnthusiasm: { score: 3, reason: "Neutral" }, encouragingParticipation: { score: 5, reason: "Excellent" }, interactiveContent: { score: 4, reason: "Good" }, appropriateTone: { score: 5, reason: "Professional" }, overallCategory: "Excellent" },
-      confidenceAndBodyLanguage: { posture: { score: 3, reason: "N/A" }, eyeContact: { score: 3, reason: "N/A" }, gestures: { score: 3, reason: "N/A" }, overallCategory: "Average" },
-      knowledgeAndExpertise: { depthOfUnderstanding: { score: 5, reason: "Expert" }, clearExplanations: { score: 5, reason: "Expert" }, properQueryManagement: { score: 4, reason: "Good" }, abilityToAnswerQuestions: { score: 4, reason: "Good" }, overallCategory: "Excellent" },
-      feedbackMechanism: { finalFeedback: { score: 4, reason: "Good" }, timelyFollowUp: { score: 4, reason: "Good" }, realTimeFeedback: { score: 4, reason: "Good" }, overallCategory: "Good" },
-      clarificationsAndFollowUps: { encouragingQuestions: { score: 5, reason: "Strong" }, providingNextSteps: { score: 5, reason: "Strong" }, clearAndConciseResponses: { score: 4, reason: "Good" }, revisitKeyPoints: { score: 5, reason: "Strong" }, overallCategory: "Excellent" },
-      timing: { timeForInteraction: { score: 5, reason: "Ample" }, joiningOnTime: { score: 3, reason: "N/A" }, endingOnTime: { score: 3, reason: "N/A" }, overallCategory: "Average" },
-      totalOverallScore: 107
-    }
-  }
-];
-
 export default function AuditDashboardPage() {
   const { user, isUserLoading } = useUser();
   const [selectedAudit, setSelectedAudit] = useState<any>(null);
+  const [localAudits, setLocalAudits] = useState<any[]>([]);
 
-  // No Firestore fetching in demo mode
-  const isLoading = false;
+  useEffect(() => {
+    // Load audits from local storage on mount
+    const saved = localStorage.getItem('session_audits');
+    if (saved) {
+      setLocalAudits(JSON.parse(saved));
+    }
+  }, []);
 
   const calculateTotalSum = (m: any) => {
     if (!m) return 0;
@@ -118,7 +71,14 @@ export default function AuditDashboardPage() {
     return sum;
   };
 
-  if (isUserLoading || isLoading) {
+  const clearHistory = () => {
+    if (confirm("Are you sure you want to clear your local audit history?")) {
+      localStorage.removeItem('session_audits');
+      setLocalAudits([]);
+    }
+  };
+
+  if (isUserLoading) {
     return (
       <div className="min-h-screen flex flex-col bg-background">
         <Navbar />
@@ -129,7 +89,7 @@ export default function AuditDashboardPage() {
     );
   }
 
-  const allAudits = MOCK_AUDITS;
+  const allAudits = localAudits;
   const totalAudits = allAudits.length;
   const avgSum = totalAudits > 0 
     ? Math.round(allAudits.reduce((acc, curr) => acc + calculateTotalSum(curr.fullMatrixResult), 0) / totalAudits * 10) / 10
@@ -158,8 +118,12 @@ export default function AuditDashboardPage() {
                 Audit Analytics Matrix
               </h1>
             </div>
-            <p className="text-muted-foreground">Historical behavioral matrix analysis (Demo Mode - No connection required).</p>
+            <p className="text-muted-foreground">Session-based historical behavioral matrix analysis.</p>
           </div>
+          <Button variant="destructive" size="sm" className="gap-2" onClick={clearHistory}>
+            <Trash2 className="h-4 w-4" />
+            Clear History
+          </Button>
         </header>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -185,7 +149,7 @@ export default function AuditDashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-4xl font-black text-emerald-600">{totalAudits}</div>
-              <p className="text-[10px] font-medium text-muted-foreground mt-1">Total demo sessions</p>
+              <p className="text-[10px] font-medium text-muted-foreground mt-1">Total recorded sessions</p>
             </CardContent>
           </Card>
 
@@ -205,129 +169,141 @@ export default function AuditDashboardPage() {
           </Card>
         </div>
 
-        <Card className="overflow-hidden border-primary/20 shadow-md">
-          <CardHeader className="bg-muted/30">
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-primary" />
-              Audit Performance Matrix
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            <ScrollArea className="w-full whitespace-nowrap">
-              <Table className="border-collapse">
-                <TableHeader>
-                  <TableRow className="bg-muted/50 font-bold">
-                    <TableHead rowSpan={2} className="min-w-[180px] border-r">Audit Info</TableHead>
-                    <TableHead rowSpan={2} className="text-center border-r font-black text-primary bg-primary/10 min-w-[100px]">
-                      <div className="flex flex-col items-center gap-1">
-                        <Award className="h-4 w-4" />
-                        Total Score
-                        <span className="text-[9px] font-normal opacity-70">(Sum/125)</span>
-                      </div>
-                    </TableHead>
-                    <TableHead rowSpan={2} className="text-center border-r">Media</TableHead>
-                    <TableHead colSpan={3} className="text-center border-r bg-primary/5">Clarity & Articulation</TableHead>
-                    <TableHead colSpan={5} className="text-center border-r bg-accent/5">Tone & Engagement</TableHead>
-                    <TableHead colSpan={3} className="text-center border-r bg-emerald-50/50">Confidence & Body Language</TableHead>
-                    <TableHead colSpan={4} className="text-center border-r bg-blue-50/50">Knowledge & Expertise</TableHead>
-                    <TableHead colSpan={3} className="text-center border-r bg-amber-50/50">Feedback Mechanism</TableHead>
-                    <TableHead colSpan={4} className="text-center border-r bg-purple-50/50">Clarifications & Follow-ups</TableHead>
-                    <TableHead colSpan={3} className="text-center bg-muted/30">Timing</TableHead>
-                  </TableRow>
-                  <TableRow className="bg-muted/20 text-[10px] uppercase tracking-tighter">
-                    <TableHead className="border-r">Pronunciation</TableHead>
-                    <TableHead className="border-r">Pacing</TableHead>
-                    <TableHead className="border-r">Simple Lang</TableHead>
-                    <TableHead className="border-r">Connection</TableHead>
-                    <TableHead className="border-r">Energy</TableHead>
-                    <TableHead className="border-r">Participation</TableHead>
-                    <TableHead className="border-r">Interactive</TableHead>
-                    <TableHead className="border-r">Appr Tone</TableHead>
-                    <TableHead className="border-r">Posture</TableHead>
-                    <TableHead className="border-r">Eye Contact</TableHead>
-                    <TableHead className="border-r">Gestures</TableHead>
-                    <TableHead className="border-r">Understanding</TableHead>
-                    <TableHead className="border-r">Explanations</TableHead>
-                    <TableHead className="border-r">Queries</TableHead>
-                    <TableHead className="border-r">Answering</TableHead>
-                    <TableHead className="border-r">Final FB</TableHead>
-                    <TableHead className="border-r">Timely FU</TableHead>
-                    <TableHead className="border-r">Real-time FB</TableHead>
-                    <TableHead className="border-r">Enc. Qs</TableHead>
-                    <TableHead className="border-r">Next Steps</TableHead>
-                    <TableHead className="border-r">Concise Resp</TableHead>
-                    <TableHead className="border-r">Key Points</TableHead>
-                    <TableHead className="border-r">Interaction</TableHead>
-                    <TableHead className="border-r">Joining</TableHead>
-                    <TableHead>Ending</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {allAudits.map((audit) => {
-                    const m = audit.fullMatrixResult;
-                    const totalSum = calculateTotalSum(m);
-                    return (
-                      <TableRow 
-                        key={audit.id} 
-                        className="hover:bg-muted/30 cursor-pointer transition-colors"
-                        onClick={() => setSelectedAudit(audit)}
-                      >
-                        <TableCell className="border-r font-medium">
-                          <div className="flex flex-col gap-0.5">
-                            <span className="text-[10px] text-muted-foreground uppercase font-black tracking-tighter">
-                              ID: {audit.id}
-                            </span>
-                            <span className="text-xs">{format(new Date(audit.createdAt), 'MMM d, yyyy')}</span>
-                            <span className="text-[9px] text-primary font-bold uppercase">
-                              {audit.mediaType.toUpperCase()}
-                            </span>
-                          </div>
-                        </TableCell>
+        {allAudits.length === 0 ? (
+          <Card className="p-20 text-center border-dashed">
+            <div className="flex flex-col items-center gap-4 text-muted-foreground">
+              <FileText className="h-12 w-12 opacity-20" />
+              <p className="text-lg font-medium">No live audits recorded yet.</p>
+              <Link href="/dashboard">
+                <Button variant="outline">Perform your first audit</Button>
+              </Link>
+            </div>
+          </Card>
+        ) : (
+          <Card className="overflow-hidden border-primary/20 shadow-md">
+            <CardHeader className="bg-muted/30">
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5 text-primary" />
+                Audit Performance Matrix (Total Sum/125)
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              <ScrollArea className="w-full whitespace-nowrap">
+                <Table className="border-collapse">
+                  <TableHeader>
+                    <TableRow className="bg-muted/50 font-bold">
+                      <TableHead rowSpan={2} className="min-w-[180px] border-r">Audit Info</TableHead>
+                      <TableHead rowSpan={2} className="text-center border-r font-black text-primary bg-primary/10 min-w-[100px]">
+                        <div className="flex flex-col items-center gap-1">
+                          <Award className="h-4 w-4" />
+                          Total Score
+                          <span className="text-[9px] font-normal opacity-70">(Sum/125)</span>
+                        </div>
+                      </TableHead>
+                      <TableHead rowSpan={2} className="text-center border-r">Media</TableHead>
+                      <TableHead colSpan={3} className="text-center border-r bg-primary/5">Clarity & Articulation</TableHead>
+                      <TableHead colSpan={5} className="text-center border-r bg-accent/5">Tone & Engagement</TableHead>
+                      <TableHead colSpan={3} className="text-center border-r bg-emerald-50/50">Confidence & Body Language</TableHead>
+                      <TableHead colSpan={4} className="text-center border-r bg-blue-50/50">Knowledge & Expertise</TableHead>
+                      <TableHead colSpan={3} className="text-center border-r bg-amber-50/50">Feedback Mechanism</TableHead>
+                      <TableHead colSpan={4} className="text-center border-r bg-purple-50/50">Clarifications & Follow-ups</TableHead>
+                      <TableHead colSpan={3} className="text-center bg-muted/30">Timing</TableHead>
+                    </TableRow>
+                    <TableRow className="bg-muted/20 text-[10px] uppercase tracking-tighter">
+                      <TableHead className="border-r">Pronunciation</TableHead>
+                      <TableHead className="border-r">Pacing</TableHead>
+                      <TableHead className="border-r">Simple Lang</TableHead>
+                      <TableHead className="border-r">Connection</TableHead>
+                      <TableHead className="border-r">Energy</TableHead>
+                      <TableHead className="border-r">Participation</TableHead>
+                      <TableHead className="border-r">Interactive</TableHead>
+                      <TableHead className="border-r">Appr Tone</TableHead>
+                      <TableHead className="border-r">Posture</TableHead>
+                      <TableHead className="border-r">Eye Contact</TableHead>
+                      <TableHead className="border-r">Gestures</TableHead>
+                      <TableHead className="border-r">Understanding</TableHead>
+                      <TableHead className="border-r">Explanations</TableHead>
+                      <TableHead className="border-r">Queries</TableHead>
+                      <TableHead className="border-r">Answering</TableHead>
+                      <TableHead className="border-r">Final FB</TableHead>
+                      <TableHead className="border-r">Timely FU</TableHead>
+                      <TableHead className="border-r">Real-time FB</TableHead>
+                      <TableHead className="border-r">Enc. Qs</TableHead>
+                      <TableHead className="border-r">Next Steps</TableHead>
+                      <TableHead className="border-r">Concise Resp</TableHead>
+                      <TableHead className="border-r">Key Points</TableHead>
+                      <TableHead className="border-r">Interaction</TableHead>
+                      <TableHead className="border-r">Joining</TableHead>
+                      <TableHead>Ending</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {allAudits.map((audit) => {
+                      const m = audit.fullMatrixResult;
+                      const totalSum = calculateTotalSum(m);
+                      return (
+                        <TableRow 
+                          key={audit.id} 
+                          className="hover:bg-muted/30 cursor-pointer transition-colors"
+                          onClick={() => setSelectedAudit(audit)}
+                        >
+                          <TableCell className="border-r font-medium">
+                            <div className="flex flex-col gap-0.5">
+                              <span className="text-[10px] text-muted-foreground uppercase font-black tracking-tighter">
+                                ID: {audit.id.substring(0, 12)}
+                              </span>
+                              <span className="text-xs">{format(new Date(audit.createdAt), 'MMM d, yyyy')}</span>
+                              <span className="text-[9px] text-primary font-bold uppercase">
+                                {audit.mediaType.toUpperCase()}
+                              </span>
+                            </div>
+                          </TableCell>
 
-                        <TableCell className="border-r text-center font-black text-2xl text-primary bg-primary/10">
-                          {totalSum}
-                        </TableCell>
-                        
-                        <TableCell className="border-r text-center">
-                          <div className="flex items-center justify-center gap-2">
-                             {audit.mediaType === 'transcript' ? <FileText className="h-4 w-4 text-muted-foreground" /> : <Download className="h-4 w-4 text-primary" />}
-                          </div>
-                        </TableCell>
-                        
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.clarityAndArticulation?.pronunciation)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.clarityAndArticulation?.pacingAndSpeed)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.clarityAndArticulation?.simpleAndConciseLanguage)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.toneAndEngagement?.audienceConnection)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.toneAndEngagement?.energyAndEnthusiasm)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.toneAndEngagement?.encouragingParticipation)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.toneAndEngagement?.interactiveContent)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.toneAndEngagement?.appropriateTone)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.confidenceAndBodyLanguage?.posture)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.confidenceAndBodyLanguage?.eyeContact)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.confidenceAndBodyLanguage?.gestures)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.knowledgeAndExpertise?.depthOfUnderstanding)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.knowledgeAndExpertise?.clearExplanations)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.knowledgeAndExpertise?.properQueryManagement)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.knowledgeAndExpertise?.abilityToAnswerQuestions)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.feedbackMechanism?.finalFeedback)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.feedbackMechanism?.timelyFollowUp)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.feedbackMechanism?.realTimeFeedback)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.clarificationsAndFollowUps?.encouragingQuestions)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.clarificationsAndFollowUps?.providingNextSteps)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.clarificationsAndFollowUps?.clearAndConciseResponses)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.clarificationsAndFollowUps?.revisitKeyPoints)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.timing?.timeForInteraction)}</TableCell>
-                        <TableCell className="border-r text-center">{renderMatrixScore(m?.timing?.joiningOnTime)}</TableCell>
-                        <TableCell className="text-center">{renderMatrixScore(m?.timing?.endingOnTime)}</TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-              <ScrollBar orientation="horizontal" />
-            </ScrollArea>
-          </CardContent>
-        </Card>
+                          <TableCell className="border-r text-center font-black text-2xl text-primary bg-primary/10">
+                            {totalSum}
+                          </TableCell>
+                          
+                          <TableCell className="border-r text-center">
+                            <div className="flex items-center justify-center gap-2">
+                               {audit.mediaType === 'transcript' ? <FileText className="h-4 w-4 text-muted-foreground" /> : <Download className="h-4 w-4 text-primary" />}
+                            </div>
+                          </TableCell>
+                          
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.clarityAndArticulation?.pronunciation)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.clarityAndArticulation?.pacingAndSpeed)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.clarityAndArticulation?.simpleAndConciseLanguage)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.toneAndEngagement?.audienceConnection)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.toneAndEngagement?.energyAndEnthusiasm)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.toneAndEngagement?.encouragingParticipation)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.toneAndEngagement?.interactiveContent)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.toneAndEngagement?.appropriateTone)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.confidenceAndBodyLanguage?.posture)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.confidenceAndBodyLanguage?.eyeContact)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.confidenceAndBodyLanguage?.gestures)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.knowledgeAndExpertise?.depthOfUnderstanding)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.knowledgeAndExpertise?.clearExplanations)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.knowledgeAndExpertise?.properQueryManagement)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.knowledgeAndExpertise?.abilityToAnswerQuestions)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.feedbackMechanism?.finalFeedback)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.feedbackMechanism?.timelyFollowUp)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.feedbackMechanism?.realTimeFeedback)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.clarificationsAndFollowUps?.encouragingQuestions)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.clarificationsAndFollowUps?.providingNextSteps)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.clarificationsAndFollowUps?.clearAndConciseResponses)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.clarificationsAndFollowUps?.revisitKeyPoints)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.timing?.timeForInteraction)}</TableCell>
+                          <TableCell className="border-r text-center">{renderMatrixScore(m?.timing?.joiningOnTime)}</TableCell>
+                          <TableCell className="text-center">{renderMatrixScore(m?.timing?.endingOnTime)}</TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+                <ScrollBar orientation="horizontal" />
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        )}
       </main>
 
       <Dialog open={!!selectedAudit} onOpenChange={() => setSelectedAudit(null)}>

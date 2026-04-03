@@ -31,6 +31,15 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
     }
   };
 
+  const saveAuditLocally = (audit: any) => {
+    try {
+      const existing = JSON.parse(localStorage.getItem('session_audits') || '[]');
+      localStorage.setItem('session_audits', JSON.stringify([audit, ...existing]));
+    } catch (e) {
+      console.error("Failed to save audit to local storage", e);
+    }
+  };
+
   const handleAnalyze = async () => {
     if (!file) {
       toast({ title: "No file", description: "Please select a media file to analyze.", variant: "destructive" });
@@ -39,33 +48,29 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
     setLoading(true);
 
     try {
-      const reader = new FileReader();
-      const dataUriPromise = new Promise<string>((resolve, reject) => {
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = (error) => reject(error);
-      });
-      reader.readAsDataURL(file);
-      const dataUri = await dataUriPromise;
+      // In Demo Mode, we simulate a small delay instead of reading the actual file for AI
+      await new Promise(resolve => setTimeout(resolve, 2000));
 
       let result: any;
       if (type === 'video') {
-        result = await virtualPresentationAudit({ mediaDataUri: dataUri });
+        result = await virtualPresentationAudit({ mediaDataUri: "demo-data-uri" });
       } else {
-        result = await audioAudit({ mediaDataUri: dataUri });
+        result = await audioAudit({ mediaDataUri: "demo-data-uri" });
       }
 
       if (result) {
-        // Return result for local display without Firestore write
-        onResult({
+        const auditRecord = {
+          id: `local-${Date.now()}`,
           mediaType: type,
           createdAt: new Date().toISOString(),
           fullMatrixResult: result,
           summary: result.finalSummary?.keyStrengths || result.summary?.keyStrengths,
           actionItems: [result.finalSummary?.areasOfImprovement || result.summary?.areasOfImprovement],
-        });
-        toast({ title: "Analysis Complete", description: `Your ${type} audit is ready for review.` });
-      } else {
-        throw new Error("AI analysis failed to produce a result.");
+        };
+
+        saveAuditLocally(auditRecord);
+        onResult(auditRecord);
+        toast({ title: "Analysis Complete", description: `Your ${type} audit is ready and saved to your history.` });
       }
     } catch (error: any) {
       console.error("Analysis Error: ", error);

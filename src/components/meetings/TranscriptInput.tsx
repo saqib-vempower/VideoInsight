@@ -17,6 +17,15 @@ export function TranscriptInput({ onResult }: TranscriptInputProps) {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
+  const saveAuditLocally = (audit: any) => {
+    try {
+      const existing = JSON.parse(localStorage.getItem('session_audits') || '[]');
+      localStorage.setItem('session_audits', JSON.stringify([audit, ...existing]));
+    } catch (e) {
+      console.error("Failed to save audit to local storage", e);
+    }
+  };
+
   const handleAudit = async () => {
     if (!transcript.trim()) {
       toast({ title: "Empty Transcript", description: "Please provide text to analyze.", variant: "destructive" });
@@ -25,20 +34,22 @@ export function TranscriptInput({ onResult }: TranscriptInputProps) {
     setLoading(true);
 
     try {
+      // In Demo Mode, the Server Action returns a high-quality mock result instantly
       const result = await transcriptAuditAction({ transcript });
 
       if (result) {
-        // Return result for local display without Firestore write
-        onResult({
+        const auditRecord = {
+          id: `local-${Date.now()}`,
           mediaType: 'transcript',
           createdAt: new Date().toISOString(),
           fullMatrixResult: result,
           summary: result.summary.keyStrengths,
           actionItems: [result.summary.areasOfImprovement],
-        });
-        toast({ title: "Analysis Complete", description: "Your matrix audit is ready." });
-      } else {
-        throw new Error("AI analysis produced no results.");
+        };
+
+        saveAuditLocally(auditRecord);
+        onResult(auditRecord);
+        toast({ title: "Analysis Complete", description: "Your transcript audit is ready and saved." });
       }
     } catch (error: any) {
       console.error("Transcript Analysis Error: ", error);
