@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview AI agent for auditing text-based transcripts based on the 7-indicator matrix.
+ * @fileOverview AI agent for auditing meeting transcripts based on the 7-indicator quality matrix.
  */
 
 import { ai } from '@/ai/genkit';
@@ -8,19 +8,19 @@ import { z } from 'genkit';
 
 const AspectScoreSchema = z.object({
   score: z.number().min(1).max(5).describe("Score for the aspect (1-5)"),
-  reason: z.string().describe("Brief justification for the score based on the text."),
+  reason: z.string().describe("Brief justification for the score."),
 });
 
 const CategoryEnum = z.enum(["Poor", "Average", "Good", "Excellent"]);
 
 const TranscriptAuditInputSchema = z.object({
-  transcriptText: z.string().describe("The full text transcript to be analyzed."),
+  transcript: z.string().describe("The full text transcript of the meeting."),
 });
 export type TranscriptAuditInput = z.infer<typeof TranscriptAuditInputSchema>;
 
 const TranscriptAuditOutputSchema = z.object({
   clarityAndArticulation: z.object({
-    pronunciation: AspectScoreSchema,
+    pronunciation: AspectScoreSchema.describe("Inferred from transcript clarity."),
     pacingAndSpeed: AspectScoreSchema,
     simpleAndConciseLanguage: AspectScoreSchema,
     overallCategory: CategoryEnum,
@@ -34,9 +34,9 @@ const TranscriptAuditOutputSchema = z.object({
     overallCategory: CategoryEnum,
   }),
   confidenceAndBodyLanguage: z.object({
-    posture: AspectScoreSchema.describe("Infer confidence markers from language."),
-    eyeContact: AspectScoreSchema.describe("Infer engagement from verbal cues."),
-    gestures: AspectScoreSchema.describe("Analyze verbal emphasis."),
+    posture: AspectScoreSchema.describe("Not applicable for transcript, provide neutral 3."),
+    eyeContact: AspectScoreSchema.describe("Not applicable for transcript, provide neutral 3."),
+    gestures: AspectScoreSchema.describe("Not applicable for transcript, provide neutral 3."),
     overallCategory: CategoryEnum,
   }),
   knowledgeAndExpertise: z.object({
@@ -65,10 +65,10 @@ const TranscriptAuditOutputSchema = z.object({
     endingOnTime: AspectScoreSchema,
     overallCategory: CategoryEnum,
   }),
-  totalOverallScore: z.number().describe("The total average score from all categories."),
+  totalOverallScore: z.number().describe("The average score from all categories."),
   summary: z.object({
-    keyStrengths: z.string().describe("Summary of the key strengths."),
-    areasOfImprovement: z.string().describe("Summary of the key areas of improvement."),
+    keyStrengths: z.string().describe("Summary of the key strengths based on the transcript."),
+    areasOfImprovement: z.string().describe("Summary of the key areas of improvement based on the transcript."),
   }),
 });
 export type TranscriptAuditOutput = z.infer<typeof TranscriptAuditOutputSchema>;
@@ -77,43 +77,23 @@ const transcriptAuditPrompt = ai.definePrompt({
   name: 'transcriptAuditPrompt',
   input: { schema: TranscriptAuditInputSchema },
   output: { schema: TranscriptAuditOutputSchema },
-  prompt: `You are an expert Presentation Quality Auditor. Analyze the provided TRANSCRIPT text carefully based on the following 7-indicator matrix.
+  prompt: `You are an expert Meeting Auditor. Analyze the provided transcript carefully based on the 7-indicator matrix.
 
 === QUALITY MATRIX GUIDELINES ===
 
-1. CLARITY AND ARTICULATION
-   - Goal: Speak clearly, maintain steady, natural rhythm. Use short, simple sentences.
+1. CLARITY AND ARTICULATION: Simple sentences, concise language, pacing.
+2. TONE AND ENGAGEMENT: Formal tone, vibe checks, interactive questions.
+3. CONFIDENCE AND BODY LANGUAGE: Since this is a transcript, infer confidence from verbal structure.
+4. KNOWLEDGE AND EXPERTISE: Speaking beyond basic points, efficient query management.
+5. FEEDBACK MECHANISM: Use of polls or feedback requests.
+6. CLARIFICATIONS AND FOLLOW-UPS: Welcoming environment, clear milestones.
+7. TIMING: Allocation for Q&A, sticking to agenda.
 
-2. TONE AND ENGAGEMENT
-   - Goal: Ask questions for every 3 to 4 slides/minutes, engaging with audience (vibe checks, emojis, ice breaking), maintain formal tone.
-
-3. CONFIDENCE AND BODY LANGUAGE
-   - Goal: Infer "Confidence Markers" from text. Look for filler words (um, ah), assertive vs passive voice, and verbal emphasis.
-
-4. KNOWLEDGE AND EXPERTISE
-   - Goal: Speaking beyond slides, don't read directly. Manage chat queries efficiently. Summarize takeaways.
-
-5. FEEDBACK MECHANISM
-   - Goal: Mention of polls, feedback forms, or asking for real-time input.
-
-6. CLARIFICATIONS AND FOLLOW-UPS
-   - Goal: Encouraging questions, providing next steps/milestones, clear progress updates. Recap key points.
-
-7. TIMING
-   - Goal: Allocate time for Q&A, sticking to schedule/agenda.
-
-=== SCORING GUIDE ===
-5 - Excellent
-4 - Good
-3 - Average
-2 - Below Average
-1 - Poor
-
-Transcript Text:
-{{{transcriptText}}}`,
+Analyze the Transcript:
+{{{transcript}}}`,
 });
 
-const transcriptAuditFlow = ai.defineFlow(
+export const transcriptAuditFlow = ai.defineFlow(
   {
     name: 'transcriptAuditFlow',
     inputSchema: TranscriptAuditInputSchema,
@@ -124,7 +104,3 @@ const transcriptAuditFlow = ai.defineFlow(
     return output!;
   }
 );
-
-export async function auditTranscript(input: TranscriptAuditInput): Promise<TranscriptAuditOutput> {
-  return transcriptAuditFlow(input);
-}

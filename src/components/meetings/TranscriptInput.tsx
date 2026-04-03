@@ -5,10 +5,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Send } from "lucide-react";
-import { auditTranscript } from "@/ai/flows/transcript-audit-flow";
 import { useUser, useFirestore } from "@/firebase";
 import { collection, addDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
+import { transcriptAuditFlow } from "@/ai/flows/transcript-audit-flow";
+import { run } from "@genkit-ai/core";
 
 interface TranscriptInputProps {
   onResult: (result: any) => void;
@@ -29,7 +30,8 @@ export function TranscriptInput({ onResult }: TranscriptInputProps) {
     setLoading(true);
 
     try {
-      const result = await auditTranscript({ transcriptText: transcript });
+      // Execute the transcript audit flow
+      const result = await run(transcriptAuditFlow, { transcript });
 
       if (result) {
         const auditData = {
@@ -39,46 +41,42 @@ export function TranscriptInput({ onResult }: TranscriptInputProps) {
           createdAt: new Date().toISOString(),
           fullMatrixResult: result,
           scores: {
-            clarity: result.clarityAndArticulation.score * 2,
-            productivity: result.totalOverallScore * 2,
-            participation: result.toneAndEngagement.score * 2,
-            actionability: result.knowledgeAndExpertise.score * 2,
-            tone: result.confidenceAndBodyLanguage.score * 2,
+            clarity: result.clarityAndArticulation.simpleAndConciseLanguage.score,
+            productivity: result.totalOverallScore,
+            participation: result.toneAndEngagement.encouragingParticipation.score,
+            actionability: result.clarificationsAndFollowUps.providingNextSteps.score,
+            tone: result.toneAndEngagement.appropriateTone.score,
           },
-          // Corrected property access based on the AI flow's source code
           summary: result.summary.keyStrengths,
           actionItems: [result.summary.areasOfImprovement],
         };
 
         const docRef = await addDoc(collection(firestore, "audits"), auditData);
-
         onResult({ ...auditData, id: docRef.id });
-
-        toast({ title: "Analysis Complete & Saved", description: "Your transcript audit has been saved." });
+        toast({ title: "Transcript Audit Saved", description: "Your analysis is complete." });
       } else {
-        throw new Error("AI analysis failed to produce a result.");
+        throw new Error("AI analysis produced no results.");
       }
     } catch (error: any) {
-      const errorMessage = error.message || "An unknown error occurred.";
-      console.error("Full Analysis Error: ", error);
-      toast({ title: "Analysis Failed", description: `Error: ${errorMessage}`, variant: "destructive" });
+      console.error("Transcript Analysis Error: ", error);
+      toast({ title: "Analysis Failed", description: error.message || "Unknown error occurred.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Card className="hover:border-primary/50 transition-colors">
+    <Card className="hover:border-primary/50 transition-colors h-full flex flex-col">
       <CardHeader>
         <CardTitle>Transcript Auditor</CardTitle>
-        <CardDescription>Paste meeting transcript here for a full analysis based on our 7-indicator matrix.</CardDescription>
+        <CardDescription>Paste a text transcript for a full 7-indicator matrix analysis.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 flex-1 flex flex-col">
         <Textarea
           placeholder="Paste your meeting transcript here..."
           value={transcript}
           onChange={(e) => setTranscript(e.target.value)}
-          className="h-40"
+          className="flex-1 min-h-[150px]"
           disabled={loading}
         />
         <Button
@@ -87,9 +85,9 @@ export function TranscriptInput({ onResult }: TranscriptInputProps) {
           className="w-full h-11"
         >
           {loading ? (
-            <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Processing Text...</>
+            <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Processing...</>
           ) : (
-            <><Send className="mr-2 h-4 w-4" />Start Transcript Audit</>
+            <><Send className="mr-2 h-4 w-4" />Audit Transcript</>
           )}
         </Button>
       </CardContent>

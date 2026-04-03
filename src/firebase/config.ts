@@ -1,8 +1,9 @@
 export const firebaseConfig = {
-  apiKey: "AIzaSyB6ZSVJzU-bGktf4cg7mRdMQd9SEe_M_b4",
-  authDomain: "monospace-4.firebaseapp.com",
-  projectId: "monospace-4",
-  storageBucket: "monospace-4.firebasestorage.app",
-  messagingSenderId: "663069472966",
-  appId: "1:663069472966:web:b428200cd70222be617fc7"
+    apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+    authDomain: "aida-439a7.firebaseapp.com",
+    projectId: "aida-439a7",
+    storageBucket: "aida-439a7.appspot.com",
+    messagingSenderId: "989358483757",
+    appId: "1:989358483757:web:2c5a5e3e3e3e3e3e3e3e3e",
+    measurementId: "G-9P9P9P9P9P"
 };
