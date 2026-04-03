@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -9,18 +10,16 @@ import { TranscriptResults } from "@/components/meetings/TranscriptResults";
 import { useUser } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Plus, Loader2, ArrowRight, LineChart } from "lucide-react";
+import { Plus, Loader2, LineChart, LayoutDashboard } from "lucide-react";
+import Link from "next/link";
 
 export default function DashboardPage() {
   const [result, setResult] = useState<any>(null);
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
-  // No Firestore fetching required in this stable Demo Mode.
-  // The state is handled locally for the current audit session.
-
   useEffect(() => {
-    // Basic auth check only
+    // Basic auth check only - in demo mode we still respect the session
     if (!isUserLoading && !user) {
       router.push("/");
     }
@@ -54,13 +53,19 @@ export default function DashboardPage() {
             <p className="text-muted-foreground">
               {result 
                 ? "Review your 7-indicator matrix audit report below." 
-                : "Select an audit method to begin your demo analysis."}
+                : "Select an audit method to begin your zero-latency analysis."}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
+            <Link href="/audit-dashboard">
+              <Button variant="outline" className="flex items-center gap-2 border-primary/20 hover:bg-primary/5">
+                <LineChart className="h-4 w-4 text-primary" />
+                Audit Analytics
+              </Button>
+            </Link>
             {result && (
               <Button 
-                variant="outline" 
+                variant="default" 
                 onClick={() => setResult(null)} 
                 className="flex items-center gap-2 animate-in fade-in duration-300"
               >
@@ -83,10 +88,9 @@ export default function DashboardPage() {
               <div className="flex items-center justify-between">
                 <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
                   <span className="h-8 w-1 bg-primary rounded-full"></span>
-                  Matrix Analysis Results
+                  Real-time Matrix Scorecard
                 </h2>
               </div>
-              {/* Display the Scorecard Matrix exactly as it worked in stable condition */}
               {result.mediaType === 'transcript' ? (
                 <TranscriptResults result={result.fullMatrixResult} />
               ) : (
