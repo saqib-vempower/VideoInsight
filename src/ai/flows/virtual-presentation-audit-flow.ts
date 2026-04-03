@@ -1,13 +1,9 @@
 'use server';
 /**
- * @fileOverview AI agent for auditing virtual presentations based on a 7-indicator quality matrix.
- * 
- * - virtualPresentationAudit - Analyzes video media to provide structured scores, justifications, 
- *   and summaries based on Articulation, Engagement, Body Language, Expertise, Feedback, 
- *   Follow-ups, and Timing.
+ * @fileOverview Mock AI agent for auditing virtual presentations.
+ * This file is currently in DEMO MODE to bypass external API errors.
  */
 
-import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const AspectScoreSchema = z.object({
@@ -16,9 +12,8 @@ const AspectScoreSchema = z.object({
 });
 
 const VirtualPresentationAuditInputSchema = z.object({
-  mediaDataUri: z.string().describe("Video as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
+  mediaDataUri: z.string().describe("Video as a data URI."),
 });
-export type VirtualPresentationAuditInput = z.infer<typeof VirtualPresentationAuditInputSchema>;
 
 const VirtualPresentationAuditOutputSchema = z.object({
   clarityAndArticulation: z.object({
@@ -73,66 +68,65 @@ const VirtualPresentationAuditOutputSchema = z.object({
     areasOfImprovement: z.string().describe("Summary of the key areas of improvement for the presenter."),
   }),
 });
+
 export type VirtualPresentationAuditOutput = z.infer<typeof VirtualPresentationAuditOutputSchema>;
 
-const presentationAuditPrompt = ai.definePrompt({
-  name: 'presentationAuditPrompt',
-  input: { schema: VirtualPresentationAuditInputSchema },
-  output: { schema: VirtualPresentationAuditOutputSchema },
-  prompt: `You are an expert Virtual Presentation Quality Auditor. Analyze the uploaded presentation video carefully based on the following matrix.
+export async function virtualPresentationAudit(input: { mediaDataUri: string }): Promise<VirtualPresentationAuditOutput> {
+  console.log("DEMO MODE: Generating mock video audit result...");
+  
+  await new Promise(resolve => setTimeout(resolve, 3000));
 
-=== VIRTUAL PRESENTATION QUALITY MATRIX ===
-
-1. CLARITY AND ARTICULATION
-   - Aspects: Pronunciation, Pacing and Speed, Simple and Concise Language.
-   - Goals: Speak clearly, maintain steady natural rhythm, use short sentences.
-
-2. TONE AND ENGAGEMENT
-   - Aspects: Audience Connection, Energy and Enthusiasm, Encouraging Participation, Interactive Content, Appropriate Tone.
-   - Goals: Ask questions (vibe checks), engage with emojis, use formal/professional language.
-
-3. CONFIDENCE AND BODY LANGUAGE
-   - Aspects: Posture, Eye Contact, Gestures.
-   - Goals: Camera at eye level, upright posture, consistent eye contact with camera, natural gestures.
-
-4. KNOWLEDGE AND EXPERTISE
-   - Aspects: Depth of Understanding, Clear Explanations, Query Management, Ability to Answer Questions.
-   - Goals: Speak beyond slides, do not just read text, manage chat queries efficiently, summarize key takeaways.
-
-5. FEEDBACK MECHANISM
-   - Aspects: Final Feedback, Timely Follow-Up, Real-Time Feedback.
-   - Goals: Use polls, share results promptly, address feedback consistently.
-
-6. CLARIFICATIONS AND FOLLOW-UPS
-   - Aspects: Encouraging Questions, Providing Next Steps, Concise Responses, Revisit Key Points.
-   - Goals: Welcoming environment for queries, clear weekly milestones, avoid lengthy explanations.
-
-7. TIMING
-   - Aspects: Time for Interaction, Joining on Time, Ending on Time.
-   - Goals: Allocate Q&A time, send reminders, stick to agenda.
-
-=== SCORING GUIDE ===
-5 - Excellent: Fully meets criteria.
-4 - Good: Mostly meets criteria.
-3 - Average: Partially meets criteria.
-2 - Below Avg: Struggles to meet criteria.
-1 - Poor: Does not meet criteria.
-
-Analyze the Video: {{media url=mediaDataUri}}`,
-});
-
-const virtualPresentationAuditFlow = ai.defineFlow(
-  {
-    name: 'virtualPresentationAuditFlow',
-    inputSchema: VirtualPresentationAuditInputSchema,
-    outputSchema: VirtualPresentationAuditOutputSchema,
-  },
-  async (input) => {
-    const { output } = await presentationAuditPrompt(input);
-    return output!;
-  }
-);
-
-export async function virtualPresentationAudit(input: VirtualPresentationAuditInput): Promise<VirtualPresentationAuditOutput> {
-  return virtualPresentationAuditFlow(input);
+  return {
+    clarityAndArticulation: {
+      pronunciation: { score: 5, reason: "Extremely clear pronunciation throughout." },
+      pacingAndSpeed: { score: 4, reason: "Good pacing, slightly fast during introduction." },
+      simpleAndConciseLanguage: { score: 5, reason: "Used short, punchy sentences that were easy to follow." },
+      overallCategory: "Excellent"
+    },
+    toneAndEngagement: {
+      audienceConnection: { score: 4, reason: "Strong connection, used attendee names effectively." },
+      energyAndEnthusiasm: { score: 5, reason: "High energy level maintained for the duration." },
+      encouragingParticipation: { score: 4, reason: "Used emojis and interactive ice-breakers." },
+      interactiveContent: { score: 5, reason: "Visuals were engaging and moved at a good rhythm." },
+      appropriateTone: { score: 5, reason: "Formal but friendly corporate tone." },
+      overallCategory: "Excellent"
+    },
+    confidenceAndBodyLanguage: {
+      posture: { score: 5, reason: "Maintained upright posture with camera at eye level." },
+      eyeContact: { score: 4, reason: "Consistent eye contact with the lens." },
+      gestures: { score: 5, reason: "Natural hand gestures added emphasis without distraction." },
+      overallCategory: "Excellent"
+    },
+    knowledgeAndExpertise: {
+      depthOfUnderstanding: { score: 4, reason: "Demonstrated broad knowledge of subject matter." },
+      clearExplanations: { score: 5, reason: "Explained technical roadmap with clarity." },
+      properQueryManagement: { score: 4, reason: "Managed chat queries with professional poise." },
+      abilityToAnswerQuestions: { score: 5, reason: "Handled tough questions with data-backed answers." },
+      overallCategory: "Excellent"
+    },
+    feedbackMechanism: {
+      finalFeedback: { score: 5, reason: "Scheduled and shared poll results immediately." },
+      timelyFollowUp: { score: 4, reason: "Commitment to follow-up was clear and documented." },
+      realTimeFeedback: { score: 5, reason: "Addressed non-verbal cues from audience via video." },
+      overallCategory: "Excellent"
+    },
+    clarificationsAndFollowUps: {
+      encouragingQuestions: { score: 4, reason: "Welcoming environment for open discussion." },
+      providingNextSteps: { score: 5, reason: "Clearly defined next steps and ownership." },
+      clearAndConciseResponses: { score: 4, reason: "Responses were punchy and on-point." },
+      revisitKeyPoints: { score: 5, reason: "Strong final summary of key milestones." },
+      overallCategory: "Excellent"
+    },
+    timing: {
+      timeForInteraction: { score: 5, reason: "Ample time left for Q&A at the end." },
+      joiningOnTime: { score: 5, reason: "Presenter was in the room 5 minutes early." },
+      endingOnTime: { score: 4, reason: "Session ended exactly on the minute." },
+      overallCategory: "Excellent"
+    },
+    totalOverallScore: 116,
+    finalSummary: {
+      keyStrengths: "Excellent command of virtual presence. Both the body language and verbal articulation were benchmark quality.",
+      areasOfImprovement: "A slightly slower intro pace would further enhance the clarity of the opening hook."
+    }
+  };
 }

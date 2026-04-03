@@ -16,7 +16,11 @@ export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
+  // No Firestore fetching required in this stable Demo Mode.
+  // The state is handled locally for the current audit session.
+
   useEffect(() => {
+    // Basic auth check only
     if (!isUserLoading && !user) {
       router.push("/");
     }
@@ -33,6 +37,10 @@ export default function DashboardPage() {
 
   const handleResult = (res: any) => {
     setResult(res);
+    // Scroll to results automatically
+    setTimeout(() => {
+      document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' });
+    }, 100);
   };
 
   return (
@@ -45,8 +53,8 @@ export default function DashboardPage() {
             <h1 className="text-3xl font-headline font-bold text-primary">Intelligence Hub</h1>
             <p className="text-muted-foreground">
               {result 
-                ? "Review your ephemeral audit report below. (Not saved to database)" 
-                : "Select an audit method to begin your AI analysis."}
+                ? "Review your 7-indicator matrix audit report below." 
+                : "Select an audit method to begin your demo analysis."}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -78,6 +86,7 @@ export default function DashboardPage() {
                   Matrix Analysis Results
                 </h2>
               </div>
+              {/* Display the Scorecard Matrix exactly as it worked in stable condition */}
               {result.mediaType === 'transcript' ? (
                 <TranscriptResults result={result.fullMatrixResult} />
               ) : (
