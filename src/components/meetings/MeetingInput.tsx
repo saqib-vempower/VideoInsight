@@ -8,8 +8,6 @@ import { Label } from "@/components/ui/label";
 import { Mic, Video, Loader2, UploadCloud } from "lucide-react";
 import { virtualPresentationAudit } from "@/ai/flows/virtual-presentation-audit-flow";
 import { audioAudit } from "@/ai/flows/audio-audit-flow";
-import { useUser, useFirestore } from "@/firebase";
-import { collection, addDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 
 interface MeetingInputProps {
@@ -20,8 +18,6 @@ interface MeetingInputProps {
 export function MeetingInput({ type, onResult }: MeetingInputProps) {
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
-  const { user } = useUser();
-  const firestore = useFirestore();
   const { toast } = useToast();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -36,8 +32,8 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
   };
 
   const handleAnalyze = async () => {
-    if (!file || !firestore || !user) {
-      toast({ title: "Cannot Proceed", description: "You must be logged in and select a file.", variant: "destructive" });
+    if (!file) {
+      toast({ title: "No file", description: "Please select a media file to analyze.", variant: "destructive" });
       return;
     }
     setLoading(true);
@@ -52,33 +48,27 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
       const dataUri = await dataUriPromise;
 
       let result: any;
-      let auditData: any;
-
       if (type === 'video') {
         result = await virtualPresentationAudit({ mediaDataUri: dataUri });
-      } else if (type === 'audio') {
+      } else {
         result = await audioAudit({ mediaDataUri: dataUri });
       }
 
       if (result) {
-        auditData = {
-          userId: user.uid,
-          userEmail: user.email,
+        // Return result for local display without Firestore write
+        onResult({
           mediaType: type,
           createdAt: new Date().toISOString(),
           fullMatrixResult: result,
           summary: result.finalSummary?.keyStrengths || result.summary?.keyStrengths,
           actionItems: [result.finalSummary?.areasOfImprovement || result.summary?.areasOfImprovement],
-        };
-        
-        const docRef = await addDoc(collection(firestore, "audits"), auditData);
-        onResult({ ...auditData, id: docRef.id });
-        toast({ title: "Analysis Complete & Saved", description: `Your ${type} audit has been saved to root collections.` });
+        });
+        toast({ title: "Analysis Complete", description: `Your ${type} audit is ready for review.` });
       } else {
         throw new Error("AI analysis failed to produce a result.");
       }
     } catch (error: any) {
-      console.error("Full Analysis Error: ", error);
+      console.error("Analysis Error: ", error);
       toast({ title: "Analysis Failed", description: error.message || "An unknown error occurred.", variant: "destructive" });
     } finally {
       setLoading(false);

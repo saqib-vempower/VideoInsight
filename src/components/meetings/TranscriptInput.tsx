@@ -5,8 +5,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Send } from "lucide-react";
-import { useUser, useFirestore } from "@/firebase";
-import { collection, addDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { transcriptAuditAction } from "@/ai/flows/transcript-audit-flow";
 
@@ -17,42 +15,28 @@ interface TranscriptInputProps {
 export function TranscriptInput({ onResult }: TranscriptInputProps) {
   const [transcript, setTranscript] = useState("");
   const [loading, setLoading] = useState(false);
-  const { user } = useUser();
-  const firestore = useFirestore();
   const { toast } = useToast();
 
   const handleAudit = async () => {
-    if (!transcript.trim() || !firestore || !user) {
-      toast({ title: "Cannot Proceed", description: "You must be logged in and provide a transcript.", variant: "destructive" });
+    if (!transcript.trim()) {
+      toast({ title: "Empty Transcript", description: "Please provide text to analyze.", variant: "destructive" });
       return;
     }
     setLoading(true);
 
     try {
-      // Call the server action directly.
       const result = await transcriptAuditAction({ transcript });
 
       if (result) {
-        const auditData = {
-          userId: user.uid,
-          userEmail: user.email,
+        // Return result for local display without Firestore write
+        onResult({
           mediaType: 'transcript',
           createdAt: new Date().toISOString(),
           fullMatrixResult: result,
-          scores: {
-            clarity: result.clarityAndArticulation.simpleAndConciseLanguage.score,
-            productivity: result.totalOverallScore,
-            participation: result.toneAndEngagement.encouragingParticipation.score,
-            actionability: result.clarificationsAndFollowUps.providingNextSteps.score,
-            tone: result.toneAndEngagement.appropriateTone.score,
-          },
           summary: result.summary.keyStrengths,
           actionItems: [result.summary.areasOfImprovement],
-        };
-
-        const docRef = await addDoc(collection(firestore, "audits"), auditData);
-        onResult({ ...auditData, id: docRef.id });
-        toast({ title: "Transcript Audit Saved", description: "Your analysis is complete." });
+        });
+        toast({ title: "Analysis Complete", description: "Your matrix audit is ready." });
       } else {
         throw new Error("AI analysis produced no results.");
       }
