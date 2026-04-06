@@ -4,7 +4,7 @@
 import { useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, where, orderBy } from "firebase/firestore";
+import { collection, query, where, orderBy, limit } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { 
@@ -18,7 +18,8 @@ import {
   Award,
   LineChart,
   Trash2,
-  Database
+  Database,
+  Info
 } from "lucide-react";
 import { format } from "date-fns";
 import Link from "next/link";
@@ -34,6 +35,7 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function AuditDashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -41,19 +43,21 @@ export default function AuditDashboardPage() {
   const [selectedAudit, setSelectedAudit] = useState<any>(null);
   const [localAudits, setLocalAudits] = useState<any[]>([]);
 
-  // Fetch real audits from Firestore
+  // Fetch real audits from Firestore with strict ownership filtering
   const auditsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
       collection(firestore, "audits"),
       where("userId", "==", user.uid),
-      orderBy("createdAt", "desc")
+      orderBy("createdAt", "desc"),
+      limit(50)
     );
   }, [firestore, user]);
 
-  const { data: dbAudits, isLoading: isDbLoading } = useCollection(auditsQuery);
+  const { data: dbAudits, isLoading: isDbLoading, error: dbError } = useCollection(auditsQuery);
 
   useEffect(() => {
+    // Load local audits for immediate session feedback
     const saved = localStorage.getItem('session_audits');
     if (saved) {
       setLocalAudits(JSON.parse(saved));
@@ -87,7 +91,7 @@ export default function AuditDashboardPage() {
   };
 
   const clearHistory = () => {
-    if (confirm("Are you sure you want to clear your local session history? Firestore data will remain.")) {
+    if (confirm("Are you sure you want to clear your local session history? This will not delete data already synced to the cloud.")) {
       localStorage.removeItem('session_audits');
       setLocalAudits([]);
     }
@@ -104,8 +108,21 @@ export default function AuditDashboardPage() {
     );
   }
 
-  // Prioritize Firestore audits, then local audits
-  const allAudits = dbAudits && dbAudits.length > 0 ? dbAudits : localAudits;
+  // Combine Firestore and Local audits, removing duplicates by ID if possible
+  const combinedAudits = [...(dbAudits || [])];
+  const dbIds = new Set(combinedAudits.map(a => a.id));
+  
+  localAudits.forEach(la => {
+    if (!dbIds.has(la.id)) {
+      combinedAudits.push(la);
+    }
+  });
+
+  // Sort combined by date
+  const allAudits = combinedAudits.sort((a, b) => 
+    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+
   const totalAudits = allAudits.length;
   const avgSum = totalAudits > 0 
     ? Math.round(allAudits.reduce((acc, curr) => acc + calculateTotalSum(curr.fullMatrixResult), 0) / totalAudits * 10) / 10
@@ -137,18 +154,33 @@ export default function AuditDashboardPage() {
             <p className="text-muted-foreground">Historical behavioral matrix analysis from your audits.</p>
           </div>
           <div className="flex items-center gap-3">
-             {dbAudits && dbAudits.length > 0 && (
+             {dbAudits && dbAudits.length > 0 ? (
               <div className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-full text-xs font-bold border border-emerald-200">
                 <Database className="h-3 w-3" />
-                SYNCED TO FIRESTORE
+                SYNCED TO CLOUD
+              </div>
+            ) : (
+               <div className="flex items-center gap-1.5 px-3 py-1.5 bg-muted text-muted-foreground rounded-full text-xs font-bold border">
+                <Info className="h-3 w-3" />
+                SESSION STORAGE
               </div>
             )}
             <Button variant="destructive" size="sm" className="gap-2" onClick={clearHistory}>
               <Trash2 className="h-4 w-4" />
-              Clear Session
+              Clear Local
             </Button>
           </div>
         </header>
+
+        {dbError && (
+          <Alert variant="destructive">
+            <Target className="h-4 w-4" />
+            <AlertTitle>Cloud Sync Issue</AlertTitle>
+            <AlertDescription>
+              We're having trouble reaching your cloud audits. Showing local session data instead.
+            </AlertDescription>
+          </Alert>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <Card className="border-l-4 border-l-primary shadow-sm bg-primary/5">

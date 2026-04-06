@@ -12,7 +12,9 @@ service cloud.firestore {
     }
     
     function getUserRole() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      // Safely check for role, defaulting to 'user' if document doesn't exist
+      let userDocPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(userDocPath) ? get(userDocPath).data.role : 'user';
     }
     
     function isStaff() {
@@ -25,10 +27,22 @@ service cloud.firestore {
     }
 
     match /audits/{auditId} {
+      // Allow creation if logged in and data matches UID
       allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isStaff());
-      allow update: if isAuthenticated() && (isOwner(resource.data.userId) || isStaff());
-      allow delete: if isAuthenticated() && isOwner(resource.data.userId);
+      
+      // Allow reading own audits or if staff. 
+      // Note: Queries must still be filtered by userId == auth.uid for non-staff.
+      allow read: if isAuthenticated() && (
+        (resource != null && resource.data.userId == request.auth.uid) || 
+        isStaff()
+      );
+      
+      allow update: if isAuthenticated() && (
+        (resource != null && resource.data.userId == request.auth.uid) || 
+        isStaff()
+      );
+      
+      allow delete: if isAuthenticated() && (resource != null && resource.data.userId == request.auth.uid);
     }
 
     match /issues/{issueId} {
