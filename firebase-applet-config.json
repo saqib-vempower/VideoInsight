@@ -1,0 +1,11 @@
+{
+  "firebase": {
+    "apiKey": "AIzaSyB6ZSVJzU-bGktf4cg7mRdMQd9SEe_M_b4",
+    "authDomain": "studio-9503900581-c401b.firebaseapp.com",
+    "projectId": "studio-9503900581-c401b",
+    "storageBucket": "studio-9503900581-c401b.appspot.com",
+    "messagingSenderId": "989358483757",
+    "appId": "1:989358483757:web:2c5a5e3e3e3e3e3e3e3e3e"
+  },
+  "firestoreDatabaseId": "(default)"
+}

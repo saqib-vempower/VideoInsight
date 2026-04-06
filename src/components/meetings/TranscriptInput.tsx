@@ -28,13 +28,13 @@ export function TranscriptInput({ onResult }: TranscriptInputProps) {
 
   const handleAudit = async () => {
     if (!transcript.trim()) {
-      toast({ title: "Empty Transcript", description: "Please provide text to analyze.", variant: "destructive" });
+      toast({ title: "Input Required", description: "Please paste a transcript to analyze.", variant: "destructive" });
       return;
     }
     setLoading(true);
 
     try {
-      // In Demo Mode, the Server Action returns a high-quality mock result instantly
+      // Call the simulated action
       const result = await transcriptAuditAction({ transcript });
 
       if (result) {
@@ -43,46 +43,42 @@ export function TranscriptInput({ onResult }: TranscriptInputProps) {
           mediaType: 'transcript',
           createdAt: new Date().toISOString(),
           fullMatrixResult: result,
-          summary: result.summary.keyStrengths,
-          actionItems: [result.summary.areasOfImprovement],
         };
 
+        // Save to browser storage for the performance matrix
         saveAuditLocally(auditRecord);
+
+        // Notify UI
         onResult(auditRecord);
-        toast({ title: "Analysis Complete", description: "Your transcript audit is ready and saved." });
+        toast({ title: "Analysis Complete", description: "Your transcript audit has been recorded in the performance matrix." });
+      } else {
+        throw new Error("Analysis failed to produce a valid result.");
       }
     } catch (error: any) {
-      console.error("Transcript Analysis Error: ", error);
-      toast({ title: "Analysis Failed", description: error.message || "Unknown error occurred.", variant: "destructive" });
+      console.error("Analysis Error: ", error);
+      toast({ title: "Operation Failed", description: error.message || "An unknown error occurred.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Card className="hover:border-primary/50 transition-colors h-full flex flex-col">
+    <Card className="hover:border-primary/50 transition-colors">
       <CardHeader>
         <CardTitle>Transcript Auditor</CardTitle>
-        <CardDescription>Paste a text transcript for a full 7-indicator matrix analysis.</CardDescription>
+        <CardDescription>Paste meeting transcript here for a full analysis based on our 7-indicator matrix.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4 flex-1 flex flex-col">
+      <CardContent className="space-y-4">
         <Textarea
           placeholder="Paste your meeting transcript here..."
           value={transcript}
           onChange={(e) => setTranscript(e.target.value)}
-          className="flex-1 min-h-[150px]"
+          className="h-40"
           disabled={loading}
         />
-        <Button
-          onClick={handleAudit}
-          disabled={!transcript.trim() || loading}
-          className="w-full h-11"
-        >
-          {loading ? (
-            <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Processing...</>
-          ) : (
-            <><Send className="mr-2 h-4 w-4" />Audit Transcript</>
-          )}
+        <Button onClick={handleAudit} disabled={!transcript.trim() || loading} className="w-full h-11">
+          {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Analyzing & Recording...</> :
+          <><Send className="mr-2 h-4 w-4" />Start Transcript Audit</>}
         </Button>
       </CardContent>
     </Card>

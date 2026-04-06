@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Mic, Video, Loader2, UploadCloud } from "lucide-react";
-import { virtualPresentationAudit } from "@/ai/flows/virtual-presentation-audit-flow";
-import { audioAudit } from "@/ai/flows/audio-audit-flow";
+import { analyzeMeetingMedia } from "@/ai/flows/meeting-media-analysis-flow";
 import { useToast } from "@/hooks/use-toast";
 
 interface MeetingInputProps {
@@ -23,7 +22,7 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const selectedFile = e.target.files[0];
-      if (selectedFile.size > 50 * 1024 * 1024) { // 50MB limit
+      if (selectedFile.size > 50 * 1024 * 1024) {
         toast({ title: "File too large", description: "Please upload a file smaller than 50MB.", variant: "destructive" });
         return;
       }
@@ -42,35 +41,35 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
 
   const handleAnalyze = async () => {
     if (!file) {
-      toast({ title: "No file", description: "Please select a media file to analyze.", variant: "destructive" });
+      toast({ title: "No file selected", description: "Please select a media file to analyze.", variant: "destructive" });
       return;
     }
     setLoading(true);
 
     try {
-      // In Demo Mode, we simulate a small delay instead of reading the actual file for AI
-      await new Promise(resolve => setTimeout(resolve, 2000));
-
-      let result: any;
-      if (type === 'video') {
-        result = await virtualPresentationAudit({ mediaDataUri: "demo-data-uri" });
-      } else {
-        result = await audioAudit({ mediaDataUri: "demo-data-uri" });
-      }
+      const result = await analyzeMeetingMedia({ 
+        mediaDataUri: "demo-data-uri",
+        mediaType: type 
+      });
 
       if (result) {
+        // CORRECTED: The data structure is now nested, as originally intended.
+        // The AI result is placed inside the `fullMatrixResult` property.
         const auditRecord = {
           id: `local-${Date.now()}`,
           mediaType: type,
           createdAt: new Date().toISOString(),
-          fullMatrixResult: result,
-          summary: result.finalSummary?.keyStrengths || result.summary?.keyStrengths,
-          actionItems: [result.finalSummary?.areasOfImprovement || result.summary?.areasOfImprovement],
+          // The entire 7-indicator matrix from the AI is nested here.
+          fullMatrixResult: result, 
+          // Pass along other top-level data for compatibility if needed.
+          
         };
 
         saveAuditLocally(auditRecord);
         onResult(auditRecord);
-        toast({ title: "Analysis Complete", description: `Your ${type} audit is ready and saved to your history.` });
+        toast({ title: "Analysis Complete", description: `Your ${type} audit is ready.` });
+      } else {
+        throw new Error("The AI flow returned an empty result.");
       }
     } catch (error: any) {
       console.error("Analysis Error: ", error);

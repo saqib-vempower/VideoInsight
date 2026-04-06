@@ -1,5 +1,6 @@
-import {ai, genkit} from 'genkit';
+import { genkit } from 'genkit';
 import {z} from 'zod';
+
 
 const Prompt = `
 You are an expert in communication, tasked with analyzing the text below for clarity, tone, and productivity. 

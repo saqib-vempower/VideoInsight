@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useEffect, useState, useReducer } from "react";
 import { Navbar } from "@/components/layout/Navbar";
@@ -31,9 +31,19 @@ import { PerformanceCharts } from "@/components/qa/PerformanceCharts";
 import { IssueReportForm } from "@/components/qa/IssueReportForm";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
 
-const initialState = { selectedAudit: null, isReportFormOpen: false };
 
-function reducer(state, action) {
+interface State {
+  selectedAudit: any | null;
+  isReportFormOpen: boolean;
+}
+
+type Action =
+  | { type: 'SET_AUDIT'; payload: any | null }
+  | { type: 'TOGGLE_REPORT_FORM' };
+
+const initialState: State = { selectedAudit: null, isReportFormOpen: false };
+
+function reducer(state: State, action: Action): State {
   switch (action.type) {
     case 'SET_AUDIT':
       return { ...state, selectedAudit: action.payload };
@@ -75,7 +85,7 @@ export default function QADashboardPage() {
 
   const { data: audits, isLoading: auditsLoading } = useCollection(auditsQuery);
   const { data: allUsers, isLoading: usersLoading } = useCollection(usersQuery);
-  const { data: issues, isLoading: issuesLoading, forceUpdate: forceIssuesUpdate } = useCollection(issuesQuery);
+  const { data: issues, isLoading: issuesLoading } = useCollection(issuesQuery);
 
   useEffect(() => {
     if (!isUserLoading && !user) router.push("/login");
@@ -272,17 +282,7 @@ export default function QADashboardPage() {
             <div className="mt-4">
               <MeetingResults 
                 isQAMode={true}
-                result={{
-                  id: state.selectedAudit.id,
-                  userId: state.selectedAudit.userId,
-                  scores: state.selectedAudit.scores,
-                  issues_detected: state.selectedAudit.issuesDetected || [],
-                  behavioral_insights: state.selectedAudit.behavioralInsights || [],
-                  summary: state.selectedAudit.summary,
-                  action_items: state.selectedAudit.actionItems || [],
-                  qaFeedback: state.selectedAudit.qaAudit,
-                  fullMatrixResult: state.selectedAudit.fullMatrixResult
-                }} 
+                result={state.selectedAudit}
               />
             </div>
           )}

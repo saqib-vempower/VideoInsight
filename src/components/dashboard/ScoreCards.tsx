@@ -1,50 +1,103 @@
-"use client";
+'use client';
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { CheckCircle2, AlertCircle, Sparkles, MessageSquare, Briefcase, FileText } from "lucide-react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  MessageCircle, 
+  Zap, 
+  Smile, 
+  BrainCircuit, 
+  ClipboardCheck, 
+  CheckSquare, 
+  Timer
+} from "lucide-react";
+import { MeetingMediaOutput } from "@/ai/flows/meeting-media-analysis-flow";
 
-interface Scores {
-  clarity: number;
-  professionalism: number;
-  grammar: number;
-  tone: number;
-  conciseness: number;
-  structure: number;
-}
-
-const scoreIcons = {
-  clarity: <Sparkles className="h-4 w-4" />,
-  professionalism: <Briefcase className="h-4 w-4" />,
-  grammar: <CheckCircle2 className="h-4 w-4" />,
-  tone: <MessageSquare className="h-4 w-4" />,
-  conciseness: <AlertCircle className="h-4 w-4" />,
-  structure: <FileText className="h-4 w-4" />,
+// Maps category IDs to icons and presentable names
+const categoryDetails: any = {
+  clarityAndArticulation: { icon: <MessageCircle className="h-5 w-5" />, name: "Clarity & Articulation" },
+  toneAndEngagement: { icon: <Zap className="h-5 w-5" />, name: "Tone & Engagement" },
+  confidenceAndBodyLanguage: { icon: <Smile className="h-5 w-5" />, name: "Confidence" },
+  knowledgeAndExpertise: { icon: <BrainCircuit className="h-5 w-5" />, name: "Expertise" },
+  feedbackMechanism: { icon: <ClipboardCheck className="h-5 w-5" />, name: "Feedback" },
+  clarificationsAndFollowUps: { icon: <CheckSquare className="h-5 w-5" />, name: "Follow-Ups" },
+  timing: { icon: <Timer className="h-5 w-5" />, name: "Timing" },
 };
 
-export function ScoreCards({ scores }: { scores: Scores }) {
-  const getScoreColor = (val: number) => {
-    if (val >= 8) return "text-emerald-500";
-    if (val >= 5) return "text-amber-500";
-    return "text-destructive";
-  };
+// Helper to get the color for the overall category badge
+const getBadgeVariant = (category: string) => {
+  switch (category) {
+    case "Excellent":
+      return "success";
+    case "Good":
+      return "default";
+    case "Average":
+      return "secondary";
+    case "Poor":
+      return "destructive";
+    default:
+      return "outline";
+  }
+};
+
+export function ScoreCards({ analysisResult }: { analysisResult: MeetingMediaOutput }) {
+  const { summary, totalOverallScore, ...categories } = analysisResult;
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-      {Object.entries(scores).map(([key, value]) => (
-        <Card key={key} className="overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-500">
-          <CardHeader className="p-4 pb-0 flex flex-row items-center justify-between">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-              {scoreIcons[key as keyof typeof scoreIcons]}
-              {key}
-            </CardTitle>
-            <span className={`text-lg font-bold ${getScoreColor(value)}`}>{value}/10</span>
-          </CardHeader>
-          <CardContent className="p-4 pt-2">
-            <Progress value={value * 10} className="h-1.5" />
-          </CardContent>
-        </Card>
-      ))}
+    <div className="space-y-6">
+      {/* Summary Card */}
+      <Card className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+        <CardHeader>
+          <CardTitle className="text-xl">Overall Summary</CardTitle>
+          <CardDescription>Total Score: {totalOverallScore}/100</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <h4 className="font-semibold text-emerald-500">Key Strengths</h4>
+            <p className="text-sm text-muted-foreground">{summary.keyStrengths}</p>
+          </div>
+          <div>
+            <h4 className="font-semibold text-amber-500">Areas for Improvement</h4>
+            <p className="text-sm text-muted-foreground">{summary.areasOfImprovement}</p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Detailed Matrix Accordion */}
+      <Accordion type="single" collapsible className="w-full space-y-2">
+        {Object.entries(categories).map(([key, value]) => {
+          const details = categoryDetails[key];
+          if (!details) return null;
+
+          const { overallCategory, ...aspects } = value as any;
+
+          return (
+            <AccordionItem value={key} key={key} className="border rounded-lg bg-background/50 animate-in fade-in slide-in-from-bottom-4 duration-700">
+              <AccordionTrigger className="px-4 py-3 text-base font-medium hover:no-underline">
+                <div className="flex items-center gap-3">
+                  {details.icon}
+                  <span>{details.name}</span>
+                </div>
+                <Badge variant={getBadgeVariant(overallCategory)}>{overallCategory}</Badge>
+              </AccordionTrigger>
+              <AccordionContent className="px-4 pt-2 pb-4 border-t">
+                <ul className="space-y-3 mt-3">
+                  {Object.entries(aspects).map(([aspectKey, aspectValue]: [string, any]) => (
+                    <li key={aspectKey} className="flex justify-between items-start">
+                      <div>
+                        <p className="text-sm font-medium capitalize">{aspectKey.replace(/([A-Z])/g, ' $1')}</p>
+                        <p className="text-xs text-muted-foreground italic">{aspectValue.reason}</p>
+                      </div>
+                      <Badge variant="outline" className="ml-4">{aspectValue.score}/5</Badge>
+                    </li>
+                  ))}
+                </ul>
+              </AccordionContent>
+            </AccordionItem>
+          );
+        })}
+      </Accordion>
     </div>
   );
 }

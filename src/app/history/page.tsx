@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useState } from "react";
 import { Navbar } from "@/components/layout/Navbar";
@@ -41,12 +41,10 @@ export default function HistoryPage() {
   }));
 
   const getOverallScore = (audit: any) => {
-    if (audit.mediaType === 'transcript' && audit.fullMatrixResult) {
+    if (audit.fullMatrixResult && audit.fullMatrixResult.totalOverallScore) {
         return Math.round(audit.fullMatrixResult.totalOverallScore * 10) / 10;
     }
-    const scores = Object.values(audit.scores || {}) as number[];
-    if (scores.length === 0) return 0;
-    return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length * 10) / 10;
+    return 0;
   };
 
   const handleDelete = () => {
@@ -130,8 +128,8 @@ export default function HistoryPage() {
                   </div>
                   <CardTitle className="text-base font-headline line-clamp-2 mt-4 min-h-[3rem]">
                     {audit.type === 'transcript' 
-                      ? (audit.transcriptText?.substring(0, 80) || 'Presentation Transcript...')
-                      : (audit.summary?.substring(0, 80) || 'Analysis Report...')
+                      ? (audit.fullMatrixResult?.summary?.keyStrengths || 'Presentation Transcript...')
+                      : (audit.fullMatrixResult?.summary?.keyStrengths || 'Analysis Report...')
                     }
                   </CardTitle>
                 </CardHeader>
@@ -190,16 +188,9 @@ export default function HistoryPage() {
           {selectedAudit && (
             <div className="mt-6">
               {selectedAudit.type === 'transcript' ? (
-                <TranscriptResults result={selectedAudit.fullMatrixResult} />
+                <TranscriptResults result={selectedAudit} />
               ) : (
-                <MeetingResults result={{
-                  scores: selectedAudit.scores,
-                  issues_detected: selectedAudit.issuesDetected,
-                  behavioral_insights: selectedAudit.behavioralInsights,
-                  summary: selectedAudit.summary,
-                  action_items: selectedAudit.actionItems,
-                  qaFeedback: selectedAudit.qaAudit
-                }} />
+                <MeetingResults result={selectedAudit} />
               )}
             </div>
           )}
