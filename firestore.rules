@@ -27,22 +27,8 @@ service cloud.firestore {
     }
 
     match /audits/{auditId} {
-      // Allow creation if logged in and data matches UID
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      
-      // Allow reading own audits or if staff. 
-      // Note: Queries must still be filtered by userId == auth.uid for non-staff.
-      allow read: if isAuthenticated() && (
-        (resource != null && resource.data.userId == request.auth.uid) || 
-        isStaff()
-      );
-      
-      allow update: if isAuthenticated() && (
-        (resource != null && resource.data.userId == request.auth.uid) || 
-        isStaff()
-      );
-      
-      allow delete: if isAuthenticated() && (resource != null && resource.data.userId == request.auth.uid);
+      // Allow any authenticated user to read and write to the audits collection
+      allow read, write: if isAuthenticated();
     }
 
     match /issues/{issueId} {

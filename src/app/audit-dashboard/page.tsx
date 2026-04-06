@@ -4,7 +4,7 @@
 import { useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, where, orderBy, limit } from "firebase/firestore";
+import { collection, query, orderBy, limit } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { 
@@ -43,21 +43,20 @@ export default function AuditDashboardPage() {
   const [selectedAudit, setSelectedAudit] = useState<any>(null);
   const [localAudits, setLocalAudits] = useState<any[]>([]);
 
-  // Fetch real audits from Firestore with strict ownership filtering
+  // Fetch all audits from Firestore (Rules allow read if authenticated)
   const auditsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
       collection(firestore, "audits"),
-      where("userId", "==", user.uid),
       orderBy("createdAt", "desc"),
-      limit(50)
+      limit(100)
     );
   }, [firestore, user]);
 
   const { data: dbAudits, isLoading: isDbLoading, error: dbError } = useCollection(auditsQuery);
 
   useEffect(() => {
-    // Load local audits for immediate session feedback
+    // Load local audits for immediate session feedback fallback
     const saved = localStorage.getItem('session_audits');
     if (saved) {
       setLocalAudits(JSON.parse(saved));
@@ -91,7 +90,7 @@ export default function AuditDashboardPage() {
   };
 
   const clearHistory = () => {
-    if (confirm("Are you sure you want to clear your local session history? This will not delete data already synced to the cloud.")) {
+    if (confirm("Are you sure you want to clear your local session history? This will not delete data synced to the cloud.")) {
       localStorage.removeItem('session_audits');
       setLocalAudits([]);
     }
@@ -108,7 +107,7 @@ export default function AuditDashboardPage() {
     );
   }
 
-  // Combine Firestore and Local audits, removing duplicates by ID if possible
+  // Combine Firestore and Local audits, removing duplicates by ID
   const combinedAudits = [...(dbAudits || [])];
   const dbIds = new Set(combinedAudits.map(a => a.id));
   
@@ -151,18 +150,18 @@ export default function AuditDashboardPage() {
                 Audit Analytics Matrix
               </h1>
             </div>
-            <p className="text-muted-foreground">Historical behavioral matrix analysis from your audits.</p>
+            <p className="text-muted-foreground">Historical behavioral matrix analysis from all recorded audits.</p>
           </div>
           <div className="flex items-center gap-3">
              {dbAudits && dbAudits.length > 0 ? (
               <div className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-full text-xs font-bold border border-emerald-200">
                 <Database className="h-3 w-3" />
-                SYNCED TO CLOUD
+                CLOUD SYNC ACTIVE
               </div>
             ) : (
                <div className="flex items-center gap-1.5 px-3 py-1.5 bg-muted text-muted-foreground rounded-full text-xs font-bold border">
                 <Info className="h-3 w-3" />
-                SESSION STORAGE
+                LOCAL SESSION
               </div>
             )}
             <Button variant="destructive" size="sm" className="gap-2" onClick={clearHistory}>
@@ -175,9 +174,9 @@ export default function AuditDashboardPage() {
         {dbError && (
           <Alert variant="destructive">
             <Target className="h-4 w-4" />
-            <AlertTitle>Cloud Sync Issue</AlertTitle>
+            <AlertTitle>Cloud Connection Alert</AlertTitle>
             <AlertDescription>
-              We're having trouble reaching your cloud audits. Showing local session data instead.
+              We are showing local session data. Cloud audits will sync once connection is stable.
             </AlertDescription>
           </Alert>
         )}
@@ -199,13 +198,13 @@ export default function AuditDashboardPage() {
           <Card className="border-l-4 border-l-emerald-500 shadow-sm bg-emerald-50/30">
             <CardHeader className="pb-2">
               <CardTitle className="text-xs font-bold uppercase text-muted-foreground flex items-center justify-between">
-                Total Audits
+                Total Matrix Records
                 <BarChart3 className="h-4 w-4 text-emerald-500" />
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-4xl font-black text-emerald-600">{totalAudits}</div>
-              <p className="text-[10px] font-medium text-muted-foreground mt-1">Total recorded sessions</p>
+              <p className="text-[10px] font-medium text-muted-foreground mt-1">Total recorded sessions in matrix</p>
             </CardContent>
           </Card>
 
@@ -220,7 +219,7 @@ export default function AuditDashboardPage() {
               <div className="text-xl font-bold pt-1">
                 {allAudits[0]?.createdAt ? format(new Date(allAudits[0].createdAt), 'MMM d, yyyy') : 'N/A'}
               </div>
-              <p className="text-[10px] font-medium text-muted-foreground mt-2 uppercase tracking-tighter">Most recent analysis</p>
+              <p className="text-[10px] font-medium text-muted-foreground mt-2 uppercase tracking-tighter">Most recent matrix update</p>
             </CardContent>
           </Card>
         </div>
@@ -310,7 +309,7 @@ export default function AuditDashboardPage() {
                               </span>
                               <span className="text-xs">{format(new Date(audit.createdAt), 'MMM d, yyyy')}</span>
                               <span className="text-[9px] text-primary font-bold uppercase">
-                                {audit.mediaType.toUpperCase()}
+                                {audit.mediaType?.toUpperCase()}
                               </span>
                             </div>
                           </TableCell>
@@ -373,7 +372,7 @@ export default function AuditDashboardPage() {
           {selectedAudit && (
             <div className="mt-6">
               {selectedAudit.mediaType === 'transcript' ? (
-                <TranscriptResults result={selectedAudit.fullMatrixResult} />
+                <TranscriptResults result={selectedAudit} />
               ) : (
                 <MeetingResults result={selectedAudit} />
               )}

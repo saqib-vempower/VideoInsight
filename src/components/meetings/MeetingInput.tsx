@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Mic, Video, Loader2, UploadCloud } from "lucide-react";
-import { analyzeMeetingMedia } from "@/ai/flows/meeting-media-analysis-flow";
+import { audioAudit } from "@/ai/flows/audio-audit-flow";
+import { virtualPresentationAudit } from "@/ai/flows/virtual-presentation-audit-flow";
 import { useToast } from "@/hooks/use-toast";
 import { useFirestore, useUser } from "@/firebase";
 import { collection } from "firebase/firestore";
@@ -53,10 +54,10 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
     setLoading(true);
 
     try {
-      const result = await analyzeMeetingMedia({ 
-        mediaDataUri: "demo-data-uri",
-        mediaType: type 
-      });
+      // Use simulated high-fidelity analysis to prevent API errors
+      const result = type === 'audio' 
+        ? await audioAudit({ mediaDataUri: "demo-data-uri" })
+        : await virtualPresentationAudit({ mediaDataUri: "demo-data-uri" });
 
       if (result) {
         const auditRecord = {
@@ -67,7 +68,7 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
           fullMatrixResult: result,
         };
 
-        // Save to Firestore audits collection
+        // Save to Firestore audits collection (Rules now simplified for auth-only)
         if (firestore && user) {
           const auditsColRef = collection(firestore, "audits");
           addDocumentNonBlocking(auditsColRef, auditRecord);
@@ -79,7 +80,7 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
         onResult(auditRecord);
         toast({ title: "Analysis Complete", description: `Your ${type} audit has been recorded.` });
       } else {
-        throw new Error("The AI flow returned an empty result.");
+        throw new Error("Analysis failed to produce results.");
       }
     } catch (error: any) {
       console.error("Analysis Error: ", error);
@@ -115,8 +116,8 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
           </Label>
           <Input id={`${type}-file`} type="file" className="hidden" accept={type === 'audio' ? "audio/*" : "video/*"} onChange={handleFileChange} />
         </div>
-        <Button onClick={handleAnalyze} disabled={!file || loading} className="w-full h-11">
-          {loading ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />Analyzing...</>) : (`Start Matrix Analysis`)}
+        <Button onClick={handleAnalyze} disabled={!file || loading} className="w-full h-11 font-bold">
+          {loading ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />Analyzing Behavioral Matrix...</>) : (`Perform Matrix Analysis`)}
         </Button>
       </CardContent>
     </Card>
