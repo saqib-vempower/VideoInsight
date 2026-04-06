@@ -21,7 +21,7 @@ import {
   Database,
   Info
 } from "lucide-react";
-import { format } from "date-fns";
+import { format, isValid } from "date-fns";
 import Link from "next/link";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
@@ -36,6 +36,17 @@ import {
 } from "@/components/ui/table";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+
+// Helper to safely convert Firestore values to a valid Date object
+const toDate = (val: any): Date | null => {
+  if (!val) return null;
+  // Handle Firestore Timestamp
+  if (typeof val === 'object' && val.seconds !== undefined) {
+    return new Date(val.seconds * 1000);
+  }
+  const d = new Date(val);
+  return isValid(d) ? d : null;
+};
 
 export default function AuditDashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -117,10 +128,12 @@ export default function AuditDashboardPage() {
     }
   });
 
-  // Sort combined by date
-  const allAudits = combinedAudits.sort((a, b) => 
-    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  );
+  // Sort combined by date safely
+  const allAudits = combinedAudits.sort((a, b) => {
+    const dateA = toDate(a.createdAt)?.getTime() || 0;
+    const dateB = toDate(b.createdAt)?.getTime() || 0;
+    return dateB - dateA;
+  });
 
   const totalAudits = allAudits.length;
   const avgSum = totalAudits > 0 
@@ -132,6 +145,8 @@ export default function AuditDashboardPage() {
     if (typeof value === 'object' && 'score' in value) return value.score;
     return value;
   };
+
+  const lastActivityDate = toDate(allAudits[0]?.createdAt);
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
@@ -217,7 +232,7 @@ export default function AuditDashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-xl font-bold pt-1">
-                {allAudits[0]?.createdAt ? format(new Date(allAudits[0].createdAt), 'MMM d, yyyy') : 'N/A'}
+                {lastActivityDate ? format(lastActivityDate, 'MMM d, yyyy') : 'N/A'}
               </div>
               <p className="text-[10px] font-medium text-muted-foreground mt-2 uppercase tracking-tighter">Most recent matrix update</p>
             </CardContent>
@@ -296,6 +311,7 @@ export default function AuditDashboardPage() {
                     {allAudits.map((audit) => {
                       const m = audit.fullMatrixResult;
                       const totalSum = calculateTotalSum(m);
+                      const auditDate = toDate(audit.createdAt);
                       return (
                         <TableRow 
                           key={audit.id} 
@@ -307,7 +323,7 @@ export default function AuditDashboardPage() {
                               <span className="text-[10px] text-muted-foreground uppercase font-black tracking-tighter">
                                 ID: {audit.id?.substring(0, 12) || 'NEW'}
                               </span>
-                              <span className="text-xs">{format(new Date(audit.createdAt), 'MMM d, yyyy')}</span>
+                              <span className="text-xs">{auditDate ? format(auditDate, 'MMM d, yyyy') : 'Recently'}</span>
                               <span className="text-[9px] text-primary font-bold uppercase">
                                 {audit.mediaType?.toUpperCase()}
                               </span>
