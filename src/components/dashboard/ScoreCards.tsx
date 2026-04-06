@@ -42,24 +42,39 @@ const getBadgeVariant = (category: string) => {
 };
 
 export function ScoreCards({ analysisResult }: { analysisResult: MeetingMediaOutput }) {
-  const { summary, totalOverallScore, ...categories } = analysisResult;
+  if (!analysisResult) return null;
+
+  // Destructure with default values and handle both 'summary' and 'finalSummary' keys
+  const { totalOverallScore, ...categories } = analysisResult;
+  const rawSummary = analysisResult.summary || (analysisResult as any).finalSummary || {};
+  
+  const displaySummary = {
+    keyStrengths: rawSummary.keyStrengths || "No key strengths available for this analysis.",
+    areasOfImprovement: rawSummary.areasOfImprovement || "No specific improvement areas identified."
+  };
 
   return (
     <div className="space-y-6">
       {/* Summary Card */}
-      <Card className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+      <Card className="animate-in fade-in slide-in-from-bottom-2 duration-500 shadow-md border-primary/10">
         <CardHeader>
-          <CardTitle className="text-xl">Overall Summary</CardTitle>
-          <CardDescription>Total Score: {totalOverallScore}/100</CardDescription>
+          <CardTitle className="text-xl font-headline">Overall Performance Insights</CardTitle>
+          <CardDescription className="font-bold text-primary">Cumulative Matrix Score: {totalOverallScore || 0}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div>
-            <h4 className="font-semibold text-emerald-500">Key Strengths</h4>
-            <p className="text-sm text-muted-foreground">{summary.keyStrengths}</p>
+          <div className="p-3 bg-emerald-50 rounded-lg border border-emerald-100">
+            <h4 className="font-bold text-emerald-700 text-xs uppercase tracking-wider mb-1 flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
+              Key Strengths
+            </h4>
+            <p className="text-sm text-emerald-900/80 italic">"{displaySummary.keyStrengths}"</p>
           </div>
-          <div>
-            <h4 className="font-semibold text-amber-500">Areas for Improvement</h4>
-            <p className="text-sm text-muted-foreground">{summary.areasOfImprovement}</p>
+          <div className="p-3 bg-amber-50 rounded-lg border border-amber-100">
+            <h4 className="font-bold text-amber-700 text-xs uppercase tracking-wider mb-1 flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-amber-500"></span>
+              Growth Opportunities
+            </h4>
+            <p className="text-sm text-amber-900/80 italic">"{displaySummary.areasOfImprovement}"</p>
           </div>
         </CardContent>
       </Card>
@@ -73,23 +88,25 @@ export function ScoreCards({ analysisResult }: { analysisResult: MeetingMediaOut
           const { overallCategory, ...aspects } = value as any;
 
           return (
-            <AccordionItem value={key} key={key} className="border rounded-lg bg-background/50 animate-in fade-in slide-in-from-bottom-4 duration-700">
-              <AccordionTrigger className="px-4 py-3 text-base font-medium hover:no-underline">
+            <AccordionItem value={key} key={key} className="border rounded-lg bg-card shadow-sm animate-in fade-in slide-in-from-bottom-4 duration-700">
+              <AccordionTrigger className="px-4 py-3 text-base font-medium hover:no-underline [&[data-state=open]]:border-b">
                 <div className="flex items-center gap-3">
-                  {details.icon}
-                  <span>{details.name}</span>
+                  <div className="text-primary">{details.icon}</div>
+                  <span className="font-headline">{details.name}</span>
                 </div>
-                <Badge variant={getBadgeVariant(overallCategory)}>{overallCategory}</Badge>
+                <div className="mr-4">
+                  <Badge variant={getBadgeVariant(overallCategory)} className="font-bold">{overallCategory?.toUpperCase() || 'N/A'}</Badge>
+                </div>
               </AccordionTrigger>
-              <AccordionContent className="px-4 pt-2 pb-4 border-t">
-                <ul className="space-y-3 mt-3">
+              <AccordionContent className="px-4 pt-4 pb-4 bg-muted/10">
+                <ul className="space-y-4">
                   {Object.entries(aspects).map(([aspectKey, aspectValue]: [string, any]) => (
-                    <li key={aspectKey} className="flex justify-between items-start">
-                      <div>
-                        <p className="text-sm font-medium capitalize">{aspectKey.replace(/([A-Z])/g, ' $1')}</p>
-                        <p className="text-xs text-muted-foreground italic">{aspectValue.reason}</p>
+                    <li key={aspectKey} className="flex flex-col gap-1 border-b border-muted last:border-0 pb-3 last:pb-0">
+                      <div className="flex justify-between items-center">
+                        <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">{aspectKey.replace(/([A-Z])/g, ' $1')}</p>
+                        <Badge variant="outline" className="bg-background font-bold text-primary border-primary/20">{aspectValue.score || 0}/5</Badge>
                       </div>
-                      <Badge variant="outline" className="ml-4">{aspectValue.score}/5</Badge>
+                      <p className="text-sm text-foreground/80 leading-relaxed italic">"{aspectValue.reason || 'No justification provided.'}"</p>
                     </li>
                   ))}
                 </ul>

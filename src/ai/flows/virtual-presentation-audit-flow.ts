@@ -63,7 +63,7 @@ const VirtualPresentationAuditOutputSchema = z.object({
     overallCategory: z.enum(["Poor", "Average", "Good", "Excellent"]),
   }),
   totalOverallScore: z.number().describe("The total average score from all categories."),
-  finalSummary: z.object({
+  summary: z.object({
     keyStrengths: z.string().describe("Summary of the key strengths of the presenter."),
     areasOfImprovement: z.string().describe("Summary of the key areas of improvement for the presenter."),
   }),
@@ -124,7 +124,7 @@ export async function virtualPresentationAudit(input: { mediaDataUri: string }):
       overallCategory: "Excellent"
     },
     totalOverallScore: 116,
-    finalSummary: {
+    summary: {
       keyStrengths: "Excellent command of virtual presence. Both the body language and verbal articulation were benchmark quality.",
       areasOfImprovement: "A slightly slower intro pace would further enhance the clarity of the opening hook."
     }
