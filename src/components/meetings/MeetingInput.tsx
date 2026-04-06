@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from "react";
@@ -8,6 +9,9 @@ import { Label } from "@/components/ui/label";
 import { Mic, Video, Loader2, UploadCloud } from "lucide-react";
 import { analyzeMeetingMedia } from "@/ai/flows/meeting-media-analysis-flow";
 import { useToast } from "@/hooks/use-toast";
+import { useFirestore, useUser } from "@/firebase";
+import { collection } from "firebase/firestore";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 interface MeetingInputProps {
   type: 'audio' | 'video';
@@ -18,6 +22,8 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
+  const { user } = useUser();
+  const firestore = useFirestore();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -53,21 +59,25 @@ export function MeetingInput({ type, onResult }: MeetingInputProps) {
       });
 
       if (result) {
-        // CORRECTED: The data structure is now nested, as originally intended.
-        // The AI result is placed inside the `fullMatrixResult` property.
         const auditRecord = {
-          id: `local-${Date.now()}`,
+          userId: user?.uid || 'anonymous',
+          userEmail: user?.email || 'anonymous',
           mediaType: type,
           createdAt: new Date().toISOString(),
-          // The entire 7-indicator matrix from the AI is nested here.
-          fullMatrixResult: result, 
-          // Pass along other top-level data for compatibility if needed.
-          
+          fullMatrixResult: result,
         };
 
-        saveAuditLocally(auditRecord);
+        // Save to Firestore audits collection
+        if (firestore && user) {
+          const auditsColRef = collection(firestore, "audits");
+          addDocumentNonBlocking(auditsColRef, auditRecord);
+        }
+
+        // Also save locally for immediate analytics feedback
+        saveAuditLocally({ ...auditRecord, id: `local-${Date.now()}` });
+        
         onResult(auditRecord);
-        toast({ title: "Analysis Complete", description: `Your ${type} audit is ready.` });
+        toast({ title: "Analysis Complete", description: `Your ${type} audit has been recorded.` });
       } else {
         throw new Error("The AI flow returned an empty result.");
       }

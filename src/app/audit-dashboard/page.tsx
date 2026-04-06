@@ -1,8 +1,10 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/Navbar";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { collection, query, where, orderBy } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { 
@@ -15,9 +17,10 @@ import {
   Download,
   Award,
   LineChart,
-  Trash2
+  Trash2,
+  Database
 } from "lucide-react";
-import { format, subDays } from "date-fns";
+import { format } from "date-fns";
 import Link from "next/link";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
@@ -34,11 +37,23 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
 export default function AuditDashboardPage() {
   const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
   const [selectedAudit, setSelectedAudit] = useState<any>(null);
   const [localAudits, setLocalAudits] = useState<any[]>([]);
 
+  // Fetch real audits from Firestore
+  const auditsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(
+      collection(firestore, "audits"),
+      where("userId", "==", user.uid),
+      orderBy("createdAt", "desc")
+    );
+  }, [firestore, user]);
+
+  const { data: dbAudits, isLoading: isDbLoading } = useCollection(auditsQuery);
+
   useEffect(() => {
-    // Load audits from local storage on mount
     const saved = localStorage.getItem('session_audits');
     if (saved) {
       setLocalAudits(JSON.parse(saved));
@@ -72,7 +87,7 @@ export default function AuditDashboardPage() {
   };
 
   const clearHistory = () => {
-    if (confirm("Are you sure you want to clear your local audit history?")) {
+    if (confirm("Are you sure you want to clear your local session history? Firestore data will remain.")) {
       localStorage.removeItem('session_audits');
       setLocalAudits([]);
     }
@@ -89,7 +104,8 @@ export default function AuditDashboardPage() {
     );
   }
 
-  const allAudits = localAudits;
+  // Prioritize Firestore audits, then local audits
+  const allAudits = dbAudits && dbAudits.length > 0 ? dbAudits : localAudits;
   const totalAudits = allAudits.length;
   const avgSum = totalAudits > 0 
     ? Math.round(allAudits.reduce((acc, curr) => acc + calculateTotalSum(curr.fullMatrixResult), 0) / totalAudits * 10) / 10
@@ -118,12 +134,20 @@ export default function AuditDashboardPage() {
                 Audit Analytics Matrix
               </h1>
             </div>
-            <p className="text-muted-foreground">Session-based historical behavioral matrix analysis.</p>
+            <p className="text-muted-foreground">Historical behavioral matrix analysis from your audits.</p>
           </div>
-          <Button variant="destructive" size="sm" className="gap-2" onClick={clearHistory}>
-            <Trash2 className="h-4 w-4" />
-            Clear History
-          </Button>
+          <div className="flex items-center gap-3">
+             {dbAudits && dbAudits.length > 0 && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-full text-xs font-bold border border-emerald-200">
+                <Database className="h-3 w-3" />
+                SYNCED TO FIRESTORE
+              </div>
+            )}
+            <Button variant="destructive" size="sm" className="gap-2" onClick={clearHistory}>
+              <Trash2 className="h-4 w-4" />
+              Clear Session
+            </Button>
+          </div>
         </header>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -169,11 +193,11 @@ export default function AuditDashboardPage() {
           </Card>
         </div>
 
-        {allAudits.length === 0 ? (
+        {allAudits.length === 0 && !isDbLoading ? (
           <Card className="p-20 text-center border-dashed">
             <div className="flex flex-col items-center gap-4 text-muted-foreground">
               <FileText className="h-12 w-12 opacity-20" />
-              <p className="text-lg font-medium">No live audits recorded yet.</p>
+              <p className="text-lg font-medium">No audits recorded yet.</p>
               <Link href="/dashboard">
                 <Button variant="outline">Perform your first audit</Button>
               </Link>
@@ -250,7 +274,7 @@ export default function AuditDashboardPage() {
                           <TableCell className="border-r font-medium">
                             <div className="flex flex-col gap-0.5">
                               <span className="text-[10px] text-muted-foreground uppercase font-black tracking-tighter">
-                                ID: {audit.id.substring(0, 12)}
+                                ID: {audit.id?.substring(0, 12) || 'NEW'}
                               </span>
                               <span className="text-xs">{format(new Date(audit.createdAt), 'MMM d, yyyy')}</span>
                               <span className="text-[9px] text-primary font-bold uppercase">

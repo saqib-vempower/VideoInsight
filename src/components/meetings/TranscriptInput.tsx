@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from "react";
@@ -7,6 +8,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Send } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { transcriptAuditAction } from "@/ai/flows/transcript-audit-flow";
+import { useFirestore, useUser } from "@/firebase";
+import { collection } from "firebase/firestore";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 interface TranscriptInputProps {
   onResult: (result: any) => void;
@@ -16,6 +20,8 @@ export function TranscriptInput({ onResult }: TranscriptInputProps) {
   const [transcript, setTranscript] = useState("");
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
+  const { user } = useUser();
+  const firestore = useFirestore();
 
   const saveAuditLocally = (audit: any) => {
     try {
@@ -34,23 +40,28 @@ export function TranscriptInput({ onResult }: TranscriptInputProps) {
     setLoading(true);
 
     try {
-      // Call the simulated action
       const result = await transcriptAuditAction({ transcript });
 
       if (result) {
         const auditRecord = {
-          id: `local-${Date.now()}`,
+          userId: user?.uid || 'anonymous',
+          userEmail: user?.email || 'anonymous',
           mediaType: 'transcript',
           createdAt: new Date().toISOString(),
           fullMatrixResult: result,
         };
 
-        // Save to browser storage for the performance matrix
-        saveAuditLocally(auditRecord);
+        // Save to Firestore audits collection
+        if (firestore && user) {
+          const auditsColRef = collection(firestore, "audits");
+          addDocumentNonBlocking(auditsColRef, auditRecord);
+        }
 
-        // Notify UI
+        // Save to local storage for session-based analytics
+        saveAuditLocally({ ...auditRecord, id: `local-${Date.now()}` });
+
         onResult(auditRecord);
-        toast({ title: "Analysis Complete", description: "Your transcript audit has been recorded in the performance matrix." });
+        toast({ title: "Analysis Complete", description: "Your transcript audit has been recorded." });
       } else {
         throw new Error("Analysis failed to produce a valid result.");
       }
@@ -77,7 +88,7 @@ export function TranscriptInput({ onResult }: TranscriptInputProps) {
           disabled={loading}
         />
         <Button onClick={handleAudit} disabled={!transcript.trim() || loading} className="w-full h-11">
-          {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Analyzing & Recording...</> :
+          {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Analyzing...</> :
           <><Send className="mr-2 h-4 w-4" />Start Transcript Audit</>}
         </Button>
       </CardContent>
