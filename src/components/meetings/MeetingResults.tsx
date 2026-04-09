@@ -7,20 +7,18 @@ import { FeedbackForm } from "@/components/qa/FeedbackForm";
 import { ScoreCards } from "@/components/dashboard/ScoreCards";
 import { MeetingMediaOutput } from "@/ai/flows/meeting-media-analysis-flow";
 
-// The top-level result prop now contains the nested matrix.
 interface MeetingResultsProps {
   result: {
     id: string;
     userId: string;
     qaFeedback?: { comment: string };
-    // CORRECTED: The 7-indicator matrix is now expected in this nested property.
-    fullMatrixResult: MeetingMediaOutput; 
+    fullMatrixResult: MeetingMediaOutput;
+    mediaUrl?: string;
   };
   isQAMode?: boolean;
 }
 
 export function MeetingResults({ result, isQAMode = false }: MeetingResultsProps) {
-  // CORRECTED: The check now looks inside `fullMatrixResult` for the necessary data.
   const analysisResult = result.fullMatrixResult;
 
   if (!analysisResult || !analysisResult.clarityAndArticulation) {
@@ -34,6 +32,12 @@ export function MeetingResults({ result, isQAMode = false }: MeetingResultsProps
     );
   }
 
+  const handleMediaNavigation = () => {
+    if (result.mediaUrl) {
+      window.open(result.mediaUrl, '_blank');
+    }
+  };
+
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
@@ -46,11 +50,11 @@ export function MeetingResults({ result, isQAMode = false }: MeetingResultsProps
                 </CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-2">
-                <Button variant="default" size="sm" className="w-full justify-start gap-2 shadow-sm">
+                <Button variant="default" size="sm" className="w-full justify-start gap-2 shadow-sm" onClick={handleMediaNavigation} disabled={!result.mediaUrl}>
                   <Download className="h-4 w-4" />
                   Download Recording
                 </Button>
-                <Button variant="outline" size="sm" className="w-full justify-start gap-2 border-primary/20">
+                <Button variant="outline" size="sm" className="w-full justify-start gap-2 border-primary/20" onClick={handleMediaNavigation} disabled={!result.mediaUrl}>
                   <ExternalLink className="h-4 w-4" />
                   View Audit Video
                 </Button>
@@ -82,7 +86,6 @@ export function MeetingResults({ result, isQAMode = false }: MeetingResultsProps
         </div>
 
         <div className="lg:col-span-3">
-           {/* CORRECTED: The `analysisResult` (the nested object) is passed to ScoreCards. */}
            <ScoreCards analysisResult={analysisResult} />
         </div>
       </div>
