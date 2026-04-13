@@ -52,13 +52,8 @@ export default function Home() {
         </Link>
         <div className="flex gap-4 items-center animate-in fade-in slide-in-from-right duration-700">
           <Link href="/login">
-            <Button variant="ghost" className="hidden md:flex hover:bg-primary/5 transition-colors">
+            <Button variant="ghost" className="hover:bg-primary/5 transition-colors">
               Sign In
-            </Button>
-          </Link>
-          <Link href="/login">
-            <Button variant="default" className="shadow-md hover:shadow-lg transition-all active:scale-95">
-              Get Started
             </Button>
           </Link>
         </div>
