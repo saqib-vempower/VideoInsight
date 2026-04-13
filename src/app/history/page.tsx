@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from "react";
@@ -40,11 +41,42 @@ export default function HistoryPage() {
     type: a.mediaType === 'transcript' ? 'transcript' : 'meeting'
   }));
 
+  /**
+   * Calculates the overall score based on Top-20 performance indicators.
+   */
   const getOverallScore = (audit: any) => {
-    if (audit.fullMatrixResult && audit.fullMatrixResult.totalOverallScore) {
-        return Math.round(audit.fullMatrixResult.totalOverallScore * 10) / 10;
-    }
-    return 0;
+    const m = audit.fullMatrixResult;
+    if (!m) return 0;
+
+    const allScores: number[] = [];
+    const categories = [
+      'clarityAndArticulation',
+      'toneAndEngagement',
+      'confidenceAndBodyLanguage',
+      'knowledgeAndExpertise',
+      'feedbackMechanism',
+      'clarificationsAndFollowUps',
+      'timing'
+    ];
+    
+    categories.forEach(catKey => {
+      const category = m[catKey];
+      if (category) {
+        Object.entries(category).forEach(([key, value]) => {
+          if (key !== 'overallCategory' && typeof value === 'object' && value !== null && 'score' in value) {
+            allScores.push((value as any).score);
+          }
+        });
+      }
+    });
+
+    // Take top 20 scores and sum them
+    const top20Sum = allScores
+      .sort((a, b) => b - a)
+      .slice(0, 20)
+      .reduce((acc, curr) => acc + curr, 0);
+
+    return top20Sum;
   };
 
   const handleDelete = () => {

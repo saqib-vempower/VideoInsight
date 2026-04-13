@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +32,38 @@ export function TranscriptResults({ result }: TranscriptResultsProps) {
     );
   }
 
+  // Calculate top 20 score dynamically
+  const calculateTop20Score = (m: any) => {
+    const allScores: number[] = [];
+    const categories = [
+      'clarityAndArticulation',
+      'toneAndEngagement',
+      'confidenceAndBodyLanguage',
+      'knowledgeAndExpertise',
+      'feedbackMechanism',
+      'clarificationsAndFollowUps',
+      'timing'
+    ];
+    
+    categories.forEach(catKey => {
+      const category = m[catKey];
+      if (category) {
+        Object.entries(category).forEach(([key, value]) => {
+          if (key !== 'overallCategory' && typeof value === 'object' && value !== null && 'score' in value) {
+            allScores.push((value as any).score);
+          }
+        });
+      }
+    });
+
+    return allScores
+      .sort((a, b) => b - a)
+      .slice(0, 20)
+      .reduce((acc, curr) => acc + curr, 0);
+  };
+
+  const top20Score = calculateTop20Score(analysisResult);
+
   const categories = [
     { title: "Clarity and Articulation", icon: Mic, data: analysisResult.clarityAndArticulation },
     { title: "Tone and Engagement", icon: Activity, data: analysisResult.toneAndEngagement },
@@ -63,11 +96,11 @@ export function TranscriptResults({ result }: TranscriptResultsProps) {
         <CardContent className="p-8 flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
           <div className="space-y-2">
             <h2 className="text-3xl font-headline font-black">Matrix Audit Score</h2>
-            <p className="text-primary-foreground/80 text-lg">Detailed presentation intelligence based on your organizational standards.</p>
+            <p className="text-primary-foreground/80 text-lg">Detailed presentation intelligence based on top-20 indicators.</p>
           </div>
           <div className="flex flex-col items-center">
-            <span className="text-7xl font-black">{Math.round(analysisResult.totalOverallScore * 10) / 10}</span>
-            <span className="text-sm font-bold uppercase tracking-widest opacity-80">Matrix Avg</span>
+            <span className="text-7xl font-black">{top20Score}</span>
+            <span className="text-sm font-bold uppercase tracking-widest opacity-80">Top-20 Sum / 100</span>
           </div>
         </CardContent>
       </Card>

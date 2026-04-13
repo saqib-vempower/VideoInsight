@@ -74,9 +74,12 @@ export default function AuditDashboardPage() {
     }
   }, []);
 
+  /**
+   * Calculates the Total Score based on the top 20 scoring aspects (Out of 100).
+   */
   const calculateTotalSum = (m: any) => {
     if (!m) return 0;
-    let sum = 0;
+    const allScores: number[] = [];
     const categories = [
       'clarityAndArticulation',
       'toneAndEngagement',
@@ -92,12 +95,19 @@ export default function AuditDashboardPage() {
       if (category) {
         Object.entries(category).forEach(([key, value]) => {
           if (key !== 'overallCategory' && typeof value === 'object' && value !== null && 'score' in value) {
-            sum += (value as any).score;
+            allScores.push((value as any).score);
           }
         });
       }
     });
-    return sum;
+
+    // Sort descending and take top 20
+    const top20Sum = allScores
+      .sort((a, b) => b - a)
+      .slice(0, 20)
+      .reduce((acc, curr) => acc + curr, 0);
+
+    return top20Sum;
   };
 
   const clearHistory = () => {
@@ -200,13 +210,13 @@ export default function AuditDashboardPage() {
           <Card className="border-l-4 border-l-primary shadow-sm bg-primary/5">
             <CardHeader className="pb-2">
               <CardTitle className="text-xs font-bold uppercase text-muted-foreground flex items-center justify-between">
-                Avg Matrix Sum
+                Avg Top-20 Score
                 <Target className="h-4 w-4 text-primary" />
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-4xl font-black text-primary">{avgSum}</div>
-              <p className="text-[10px] font-medium text-muted-foreground mt-1">Average cumulative score (Max 125)</p>
+              <p className="text-[10px] font-medium text-muted-foreground mt-1">Average top-20 cumulative score (Max 100)</p>
             </CardContent>
           </Card>
 
@@ -254,7 +264,7 @@ export default function AuditDashboardPage() {
             <CardHeader className="bg-muted/30">
               <CardTitle className="flex items-center gap-2">
                 <FileText className="h-5 w-5 text-primary" />
-                Audit Performance Matrix (Total Sum/125)
+                Performance Scorecard Matrix (Top-20 Sum/100)
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -267,7 +277,7 @@ export default function AuditDashboardPage() {
                         <div className="flex flex-col items-center gap-1">
                           <Award className="h-4 w-4" />
                           Total Score
-                          <span className="text-[9px] font-normal opacity-70">(Sum/125)</span>
+                          <span className="text-[9px] font-normal opacity-70">(Sum/100)</span>
                         </div>
                       </TableHead>
                       <TableHead rowSpan={2} className="text-center border-r">Media</TableHead>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -44,8 +45,8 @@ const getBadgeVariant = (category: string) => {
 export function ScoreCards({ analysisResult }: { analysisResult: MeetingMediaOutput }) {
   if (!analysisResult) return null;
 
-  // Destructure with default values and handle both 'summary' and 'finalSummary' keys
-  const { totalOverallScore, ...categories } = analysisResult;
+  // Destructure categories
+  const categories = analysisResult;
   const rawSummary = analysisResult.summary || (analysisResult as any).finalSummary || {};
   
   const displaySummary = {
@@ -53,13 +54,47 @@ export function ScoreCards({ analysisResult }: { analysisResult: MeetingMediaOut
     areasOfImprovement: rawSummary.areasOfImprovement || "No specific improvement areas identified."
   };
 
+  /**
+   * Calculates the overall score based on Top-20 performance indicators.
+   */
+  const calculateTop20Score = (m: any) => {
+    const allScores: number[] = [];
+    const cats = [
+      'clarityAndArticulation',
+      'toneAndEngagement',
+      'confidenceAndBodyLanguage',
+      'knowledgeAndExpertise',
+      'feedbackMechanism',
+      'clarificationsAndFollowUps',
+      'timing'
+    ];
+    
+    cats.forEach(catKey => {
+      const category = m[catKey];
+      if (category) {
+        Object.entries(category).forEach(([key, value]) => {
+          if (key !== 'overallCategory' && typeof value === 'object' && value !== null && 'score' in value) {
+            allScores.push((value as any).score);
+          }
+        });
+      }
+    });
+
+    return allScores
+      .sort((a, b) => b - a)
+      .slice(0, 20)
+      .reduce((acc, curr) => acc + curr, 0);
+  };
+
+  const top20Score = calculateTop20Score(analysisResult);
+
   return (
     <div className="space-y-6">
       {/* Summary Card */}
       <Card className="animate-in fade-in slide-in-from-bottom-2 duration-500 shadow-md border-primary/10">
         <CardHeader>
           <CardTitle className="text-xl font-headline">Overall Performance Insights</CardTitle>
-          <CardDescription className="font-bold text-primary">Cumulative Matrix Score: {totalOverallScore || 0}</CardDescription>
+          <CardDescription className="font-bold text-primary">Cumulative Top-20 Score: {top20Score} / 100</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="p-3 bg-emerald-50 rounded-lg border border-emerald-100">
@@ -81,11 +116,11 @@ export function ScoreCards({ analysisResult }: { analysisResult: MeetingMediaOut
 
       {/* Detailed Matrix Accordion */}
       <Accordion type="single" collapsible className="w-full space-y-2">
-        {Object.entries(categories).map(([key, value]) => {
-          const details = categoryDetails[key];
-          if (!details) return null;
+        {Object.entries(categoryDetails).map(([key, details]: [string, any]) => {
+          const categoryData = (categories as any)[key];
+          if (!categoryData) return null;
 
-          const { overallCategory, ...aspects } = value as any;
+          const { overallCategory, ...aspects } = categoryData;
 
           return (
             <AccordionItem value={key} key={key} className="border rounded-lg bg-card shadow-sm animate-in fade-in slide-in-from-bottom-4 duration-700">
