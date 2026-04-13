@@ -3,7 +3,29 @@
 import { useUser } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Sparkles, CheckCircle, Zap, Video, MessageSquare, LineChart, ArrowRight, PlayCircle, Mic, Activity, UserCheck, ShieldCheck, Clock, BookOpen, Presentation, FileText } from "lucide-react";
+import { 
+  Sparkles, 
+  CheckCircle, 
+  Zap, 
+  Video, 
+  MessageSquare, 
+  LineChart, 
+  ArrowRight, 
+  PlayCircle, 
+  Mic, 
+  Activity, 
+  UserCheck, 
+  ShieldCheck, 
+  Clock, 
+  BookOpen, 
+  Presentation, 
+  FileText,
+  Twitter,
+  Github,
+  Linkedin,
+  Mail,
+  Globe
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
@@ -170,19 +192,72 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="mt-20 border-t py-16 text-muted-foreground bg-card">
+      <footer className="mt-24 border-t bg-card pt-16 pb-8 text-muted-foreground">
         <div className="container mx-auto px-6">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-12">
-            <div className="flex items-center gap-2 transition-opacity hover:opacity-80">
-              <PlayCircle className="text-primary h-8 w-8" />
-              <span className="font-headline font-bold text-2xl tracking-tight text-primary">Video Insight</span>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
+            {/* Branding Column */}
+            <div className="space-y-6">
+              <Link href="/" className="flex items-center gap-2 group transition-all">
+                <PlayCircle className="text-primary h-8 w-8 group-hover:rotate-12 transition-transform" />
+                <span className="font-headline font-bold text-2xl tracking-tight text-primary">Video Insight</span>
+              </Link>
+              <p className="text-sm leading-relaxed font-medium">
+                Pioneering the future of communication intelligence. Our AI-driven behavioral matrix helps you master every interaction, whether on video or through text.
+              </p>
+              <div className="flex items-center gap-4">
+                <Link href="#" className="p-2 bg-muted rounded-full hover:bg-primary/10 hover:text-primary transition-all">
+                  <Twitter className="h-4 w-4" />
+                </Link>
+                <Link href="#" className="p-2 bg-muted rounded-full hover:bg-primary/10 hover:text-primary transition-all">
+                  <Linkedin className="h-4 w-4" />
+                </Link>
+                <Link href="#" className="p-2 bg-muted rounded-full hover:bg-primary/10 hover:text-primary transition-all">
+                  <Github className="h-4 w-4" />
+                </Link>
+              </div>
             </div>
-            <div className="flex flex-wrap justify-center gap-12 text-sm font-medium">
-              <Link href="#" className="hover:text-primary transition-colors">Privacy Policy</Link>
-              <Link href="#" className="hover:text-primary transition-colors">Terms of Service</Link>
-              <Link href="#" className="hover:text-primary transition-colors">Contact Support</Link>
+
+            {/* Product Column */}
+            <div className="space-y-6">
+              <h4 className="font-headline font-bold text-primary uppercase tracking-widest text-xs">Product</h4>
+              <ul className="space-y-4 text-sm font-medium">
+                <li><Link href="/dashboard" className="hover:text-primary transition-colors flex items-center gap-2"><ArrowRight className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" /> AI Media Auditor</Link></li>
+                <li><Link href="/dashboard" className="hover:text-primary transition-colors">Transcript Intelligence</Link></li>
+                <li><Link href="/audit-dashboard" className="hover:text-primary transition-colors">Behavioral Analytics</Link></li>
+                <li><Link href="#" className="hover:text-primary transition-colors">Enterprise Quality Portal</Link></li>
+              </ul>
             </div>
-            <p className="text-sm opacity-60 font-medium">&copy; {new Date().getFullYear()} Video Insight. All rights reserved.</p>
+
+            {/* Support Column */}
+            <div className="space-y-6">
+              <h4 className="font-headline font-bold text-primary uppercase tracking-widest text-xs">Resources</h4>
+              <ul className="space-y-4 text-sm font-medium">
+                <li><Link href="#" className="hover:text-primary transition-colors flex items-center gap-2"><Mail className="h-3 w-3" /> Contact Support</Link></li>
+                <li><Link href="#" className="hover:text-primary transition-colors flex items-center gap-2"><Globe className="h-3 w-3" /> API Documentation</Link></li>
+                <li><Link href="#" className="hover:text-primary transition-colors">Communication Guidelines</Link></li>
+                <li><Link href="#" className="hover:text-primary transition-colors">Success Stories</Link></li>
+              </ul>
+            </div>
+
+            {/* Legal Column */}
+            <div className="space-y-6">
+              <h4 className="font-headline font-bold text-primary uppercase tracking-widest text-xs">Legal</h4>
+              <ul className="space-y-4 text-sm font-medium">
+                <li><Link href="#" className="hover:text-primary transition-colors">Privacy Policy</Link></li>
+                <li><Link href="#" className="hover:text-primary transition-colors">Terms of Service</Link></li>
+                <li><Link href="#" className="hover:text-primary transition-colors flex items-center gap-2"><ShieldCheck className="h-3 w-3" /> Security Standards</Link></li>
+                <li><Link href="#" className="hover:text-primary transition-colors">Compliance Overview</Link></li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="pt-8 border-t border-muted/50 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-bold uppercase tracking-widest text-muted-foreground/60">
+            <p>&copy; {new Date().getFullYear()} Video Insight Intelligence. All rights reserved.</p>
+            <div className="flex items-center gap-6">
+              <span>Next Generation AI</span>
+              <span className="h-1 w-1 bg-muted rounded-full"></span>
+              <span>Made with ❤️ for Communicators</span>
+            </div>
           </div>
         </div>
       </footer>
