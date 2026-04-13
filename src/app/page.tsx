@@ -167,11 +167,6 @@ export default function Home() {
                 Get Started for Free
               </Button>
             </Link>
-            <Link href="/login">
-              <Button variant="outline" size="lg" className="h-16 px-12 text-xl border-primary/20 hover:bg-primary/5 duration-300">
-                View Sample Audit
-              </Button>
-            </Link>
           </div>
         </section>
       </main>
