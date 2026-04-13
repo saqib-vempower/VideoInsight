@@ -94,7 +94,7 @@ export function ScoreCards({ analysisResult }: { analysisResult: MeetingMediaOut
       <Card className="animate-in fade-in slide-in-from-bottom-2 duration-500 shadow-md border-primary/10">
         <CardHeader>
           <CardTitle className="text-xl font-headline">Overall Performance Insights</CardTitle>
-          <CardDescription className="font-bold text-primary">Cumulative Top-20 Score: {top20Score} / 100</CardDescription>
+          <CardDescription className="font-bold text-primary">Cumulative Score: {top20Score}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="p-3 bg-emerald-50 rounded-lg border border-emerald-100">

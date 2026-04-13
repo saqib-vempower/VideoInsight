@@ -96,11 +96,11 @@ export function TranscriptResults({ result }: TranscriptResultsProps) {
         <CardContent className="p-8 flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
           <div className="space-y-2">
             <h2 className="text-3xl font-headline font-black">Matrix Audit Score</h2>
-            <p className="text-primary-foreground/80 text-lg">Detailed presentation intelligence based on top-20 indicators.</p>
+            <p className="text-primary-foreground/80 text-lg">Detailed presentation intelligence based on key indicators.</p>
           </div>
           <div className="flex flex-col items-center">
             <span className="text-7xl font-black">{top20Score}</span>
-            <span className="text-sm font-bold uppercase tracking-widest opacity-80">Top-20 Sum / 100</span>
+            <span className="text-sm font-bold uppercase tracking-widest opacity-80">Scorecard Total</span>
           </div>
         </CardContent>
       </Card>

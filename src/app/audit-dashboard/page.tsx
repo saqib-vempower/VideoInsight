@@ -210,13 +210,13 @@ export default function AuditDashboardPage() {
           <Card className="border-l-4 border-l-primary shadow-sm bg-primary/5">
             <CardHeader className="pb-2">
               <CardTitle className="text-xs font-bold uppercase text-muted-foreground flex items-center justify-between">
-                Avg Top-20 Score
+                Avg Cumulative Score
                 <Target className="h-4 w-4 text-primary" />
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-4xl font-black text-primary">{avgSum}</div>
-              <p className="text-[10px] font-medium text-muted-foreground mt-1">Average top-20 cumulative score (Max 100)</p>
+              <p className="text-[10px] font-medium text-muted-foreground mt-1">Average cumulative behavioral score</p>
             </CardContent>
           </Card>
 
@@ -264,7 +264,7 @@ export default function AuditDashboardPage() {
             <CardHeader className="bg-muted/30">
               <CardTitle className="flex items-center gap-2">
                 <FileText className="h-5 w-5 text-primary" />
-                Performance Scorecard Matrix (Top-20 Sum/100)
+                Performance Scorecard Matrix
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -277,7 +277,6 @@ export default function AuditDashboardPage() {
                         <div className="flex flex-col items-center gap-1">
                           <Award className="h-4 w-4" />
                           Total Score
-                          <span className="text-[9px] font-normal opacity-70">(Sum/100)</span>
                         </div>
                       </TableHead>
                       <TableHead rowSpan={2} className="text-center border-r">Media</TableHead>
