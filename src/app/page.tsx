@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useUser } from "@/firebase";
@@ -144,15 +145,16 @@ export default function Home() {
             ].map((indicator, i) => (
               <Card 
                 key={i} 
-                className="group hover:border-primary/50 transition-all duration-500 hover:shadow-2xl animate-in fade-in slide-in-from-bottom-8 fill-mode-both overflow-hidden"
+                className="group hover:border-primary/50 transition-all duration-500 hover:shadow-2xl animate-in fade-in slide-in-from-bottom-8 fill-mode-both overflow-hidden cursor-default relative"
                 style={{ animationDelay: `${(i + 4) * 150}ms` }}
               >
-                <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-all duration-500 group-hover:scale-125">
                   <indicator.icon className="h-24 w-24 -mr-8 -mt-8 rotate-12" />
                 </div>
                 <CardHeader className="pb-3 relative z-10">
                   <div className="flex items-center gap-3">
-                    <div className="h-12 w-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all duration-300 group-hover:rotate-6">
+                    <div className="h-12 w-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all duration-300 group-hover:rotate-6 group-hover:scale-110">
                       <indicator.icon className="h-6 w-6" />
                     </div>
                     <CardTitle className="text-xl font-headline group-hover:text-primary transition-colors">{indicator.title}</CardTitle>
@@ -161,13 +163,16 @@ export default function Home() {
                 <CardContent className="space-y-4 relative z-10">
                   <div className="flex flex-wrap gap-2">
                     {indicator.aspects.map((aspect, j) => (
-                      <span key={j} className="text-[10px] font-bold uppercase tracking-wider bg-muted group-hover:bg-primary/5 px-2 py-1 rounded-md text-muted-foreground group-hover:text-primary transition-colors">
+                      <span 
+                        key={j} 
+                        className="text-[10px] font-bold uppercase tracking-wider bg-muted group-hover:bg-primary/5 px-2 py-1 rounded-md text-muted-foreground group-hover:text-primary transition-all duration-300 hover:scale-110"
+                      >
                         {aspect}
                       </span>
                     ))}
                   </div>
                   <div className="pt-4 border-t border-muted group-hover:border-primary/20 text-sm text-muted-foreground italic transition-colors">
-                    <span className="font-bold text-primary not-italic text-xs block mb-1 uppercase tracking-tighter">GOAL:</span>
+                    <span className="font-bold text-primary not-italic text-xs block mb-1 uppercase tracking-tighter group-hover:scale-105 origin-left transition-transform">GOAL:</span>
                     {indicator.how}
                   </div>
                 </CardContent>
