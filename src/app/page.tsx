@@ -1,10 +1,9 @@
-
 "use client";
 
 import { useUser } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Sparkles, CheckCircle, Zap, Video, MessageSquare, LineChart, ArrowRight, PlayCircle, Mic, Activity, UserCheck, ShieldCheck, Clock, BookOpen, Presentation } from "lucide-react";
+import { Sparkles, CheckCircle, Zap, Video, MessageSquare, LineChart, ArrowRight, PlayCircle, Mic, Activity, UserCheck, ShieldCheck, Clock, BookOpen, Presentation, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
@@ -49,17 +48,17 @@ export default function Home() {
             <div className="space-y-6">
               <h1 className="text-4xl md:text-6xl font-extrabold font-headline leading-tight tracking-tight text-primary animate-in fade-in slide-in-from-top-8 duration-1000 ease-out fill-mode-both">
                 AI-Powered Behavioral Insights for <br /> 
-                <span className="text-accent-foreground underline decoration-accent decoration-4 underline-offset-4 inline-block hover:scale-110 transition-transform cursor-default">🤝 Meetings</span> & <span className="text-accent-foreground underline decoration-accent decoration-4 underline-offset-4 inline-block hover:scale-110 transition-transform cursor-default">🎙️ Presentations</span>
+                <span className="text-accent-foreground underline decoration-accent decoration-4 underline-offset-4 inline-block hover:scale-110 transition-transform cursor-default">📹 Video</span> & <span className="text-accent-foreground underline decoration-accent decoration-4 underline-offset-4 inline-block hover:scale-110 transition-transform cursor-default">📄 Transcripts</span>
               </h1>
               <p className="text-xl md:text-2xl text-muted-foreground leading-relaxed max-w-2xl mx-auto animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-300 fill-mode-both">
-                Audit your professional recordings with multimodal AI. Get instant quality scores, body language analysis, and executive summaries that drive results.
+                Audit your media and text with multimodal AI. Get instant quality scores, behavioral matrix analysis, and intelligence reports that drive professional growth.
               </p>
             </div>
 
             <div className="flex justify-center pt-4 animate-in fade-in zoom-in-95 duration-1000 delay-500 fill-mode-both">
               <Link href="/login">
                 <Button size="lg" className="h-16 px-12 text-xl gap-3 shadow-xl hover:shadow-2xl transition-all hover:scale-110 active:scale-90 duration-300 group">
-                  Audit Now 🚀
+                  Audit Media Now 🚀
                   <ArrowRight className="h-6 w-6 group-hover:translate-x-2 transition-transform" />
                 </Button>
               </Link>
@@ -70,9 +69,9 @@ export default function Home() {
         {/* Quality Matrix Section */}
         <section className="space-y-12">
           <div className="text-center space-y-4 max-w-3xl mx-auto animate-in fade-in slide-in-from-bottom-10 duration-1000 fill-mode-both">
-            <h2 className="text-4xl font-black font-headline text-primary">Virtual Presentation Quality Matrix</h2>
+            <h2 className="text-4xl font-black font-headline text-primary">Intelligence Quality Matrix</h2>
             <p className="text-muted-foreground text-lg">
-              Our AI evaluates every video based on 7 critical quality indicators to ensure professional excellence.
+              Our AI evaluates every video and transcript based on 7 critical quality indicators to ensure communication excellence.
             </p>
           </div>
 
@@ -82,43 +81,43 @@ export default function Home() {
                 title: "Clarity and Articulation",
                 icon: Mic,
                 aspects: ["Pronunciation", "Pacing and Speed", "Simple & Concise Language"],
-                how: "Speak clearly, maintain steady natural rhythm, and use short sentences."
+                how: "Clear vocal presence, steady natural rhythm, and accessible phrasing."
               },
               {
                 title: "Tone and Engagement",
                 icon: Activity,
                 aspects: ["Audience Connection", "Energy & Enthusiasm", "Interactive Content"],
-                how: "Ask questions regularly, engage with vibe checks, and maintain a formal tone."
+                how: "Maintaining engagement, projecting enthusiasm, and professional tone."
               },
               {
                 title: "Confidence & Body Language",
                 icon: Video,
                 aspects: ["Posture", "Eye Contact", "Gestures"],
-                how: "Keep camera at eye level, use virtual backgrounds, and maintain eye contact."
+                how: "Professional visual presence, consistent eye contact, and natural gestures."
               },
               {
                 title: "Knowledge and Expertise",
                 icon: BookOpen,
                 aspects: ["Depth of Understanding", "Clear Explanations", "Query Management"],
-                how: "Speak beyond the slides, summarize takeaways, and manage chat queries efficiently."
+                how: "Demonstrating expertise, structuring explanations logically, and managing queries."
               },
               {
                 title: "Feedback Mechanism",
                 icon: MessageSquare,
                 aspects: ["Final Feedback", "Timely Follow-Up", "Real-Time Feedback"],
-                how: "Schedule and share polls promptly. Address feedback quickly and consistently."
+                how: "Effective mechanisms for soliciting and acting upon communication feedback."
               },
               {
                 title: "Clarifications & Follow-ups",
                 icon: UserCheck,
                 aspects: ["Encouraging Questions", "Clear Milestones", "Concise Responses"],
-                how: "Create a welcoming environment, share weekly milestones, and recap key points."
+                how: "Fostering discussion, providing clear next steps, and revisiting key points."
               },
               {
                 title: "Timing",
                 icon: Clock,
                 aspects: ["Interaction Time", "Joining on Time", "Ending on Time"],
-                how: "Allocate specific time for Q&A, send reminders, and stick to the agenda."
+                how: "Strict adherence to schedules, prompt starts, and efficient use of time."
               }
             ].map((indicator, i) => (
               <Card 
@@ -157,9 +156,9 @@ export default function Home() {
 
         {/* Call to Action */}
         <section className="text-center py-20 px-6 bg-primary/5 rounded-[2rem] border border-primary/10 shadow-inner space-y-8 animate-in fade-in zoom-in-95 duration-1000 fill-mode-both">
-          <h2 className="text-4xl md:text-5xl font-black font-headline tracking-tight text-primary">Ready to audit your communication?</h2>
+          <h2 className="text-4xl md:text-5xl font-black font-headline tracking-tight text-primary">Ready to audit your media?</h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            Join thousands of professionals using Video Insight to lead better, speak clearer, and present with absolute confidence.
+            Join thousands of professionals using Video Insight to master their presence, speak clearer, and analyze content with absolute confidence.
           </p>
           <div className="flex flex-col sm:flex-row justify-center gap-6 pt-4">
             <Link href="/login">
