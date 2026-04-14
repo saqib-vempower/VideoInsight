@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -7,10 +6,11 @@ import { MeetingInput } from "@/components/meetings/MeetingInput";
 import { TranscriptInput } from "@/components/meetings/TranscriptInput";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
 import { TranscriptResults } from "@/components/meetings/TranscriptResults";
+import { AIChatbox } from "@/components/dashboard/AIChatbox";
 import { useUser } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Plus, Loader2, LineChart, LayoutDashboard } from "lucide-react";
+import { Plus, Loader2, LineChart } from "lucide-react";
 import Link from "next/link";
 
 export default function DashboardPage() {
@@ -19,7 +19,6 @@ export default function DashboardPage() {
   const router = useRouter();
 
   useEffect(() => {
-    // Basic auth check only - in demo mode we still respect the session
     if (!isUserLoading && !user) {
       router.push("/");
     }
@@ -43,7 +42,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="min-h-screen flex flex-col bg-background relative">
       <Navbar />
 
       <main className="flex-1 container mx-auto px-6 py-8 space-y-8">
@@ -106,6 +105,8 @@ export default function DashboardPage() {
           )}
         </div>
       </main>
+
+      <AIChatbox />
     </div>
   );
 }
