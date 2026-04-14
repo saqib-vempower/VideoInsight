@@ -6,7 +6,6 @@ import { MeetingInput } from "@/components/meetings/MeetingInput";
 import { TranscriptInput } from "@/components/meetings/TranscriptInput";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
 import { TranscriptResults } from "@/components/meetings/TranscriptResults";
-import { AIChatbox } from "@/components/dashboard/AIChatbox";
 import { useUser } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -105,8 +104,6 @@ export default function DashboardPage() {
           )}
         </div>
       </main>
-
-      <AIChatbox />
     </div>
   );
 }
