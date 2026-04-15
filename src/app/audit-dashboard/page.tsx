@@ -20,9 +20,11 @@ import {
   Trash2,
   Database,
   Info,
-  CalendarDays
+  CalendarDays,
+  FileSpreadsheet,
+  Clock
 } from "lucide-react";
-import { format, isValid, isWithinInterval, startOfDay, endOfDay } from "date-fns";
+import { format, isValid, isWithinInterval, startOfDay, endOfDay, subDays } from "date-fns";
 import Link from "next/link";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
@@ -41,6 +43,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { DateRange } from "react-day-picker";
+import { Separator } from "@/components/ui/separator";
 
 // Helper to safely convert Firestore values to a valid Date object
 const toDate = (val: any): Date | null => {
@@ -60,7 +63,7 @@ export default function AuditDashboardPage() {
   const [localAudits, setLocalAudits] = useState<any[]>([]);
   const [isDownloadOpen, setIsDownloadOpen] = useState(false);
   const [date, setDate] = useState<DateRange | undefined>({
-    from: new Date(),
+    from: subDays(new Date(), 7),
     to: new Date(),
   });
 
@@ -216,12 +219,18 @@ export default function AuditDashboardPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.setAttribute("href", url);
-    link.setAttribute("download", `audit_matrix_${format(date.from, 'yyyyMMdd')}_${format(date.to, 'yyyyMMdd')}.csv`);
+    link.setAttribute("download", `video_insight_matrix_${format(date.from, 'yyyyMMdd')}_${format(date.to, 'yyyyMMdd')}.csv`);
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     setIsDownloadOpen(false);
+  };
+
+  const setPreset = (days: number) => {
+    const to = new Date();
+    const from = subDays(to, days);
+    setDate({ from, to });
   };
 
   if (isUserLoading) {
@@ -279,11 +288,16 @@ export default function AuditDashboardPage() {
                 LOCAL SESSION
               </div>
             )}
-            <Button variant="outline" size="sm" className="gap-2 border-primary/20 text-primary hover:bg-primary/5" onClick={() => setIsDownloadOpen(true)}>
-              <Download className="h-4 w-4" />
-              Download Data
+            <Button 
+              variant="default" 
+              size="sm" 
+              className="gap-2 bg-primary hover:bg-primary/90 shadow-lg animate-in zoom-in-95 duration-300" 
+              onClick={() => setIsDownloadOpen(true)}
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              Download Matrix
             </Button>
-            <Button variant="destructive" size="sm" className="gap-2" onClick={clearHistory}>
+            <Button variant="outline" size="sm" className="gap-2 border-destructive/20 text-destructive hover:bg-destructive/5" onClick={clearHistory}>
               <Trash2 className="h-4 w-4" />
               Clear Local
             </Button>
@@ -501,55 +515,78 @@ export default function AuditDashboardPage() {
       </Dialog>
 
       <Dialog open={isDownloadOpen} onOpenChange={setIsDownloadOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Download Matrix Data</DialogTitle>
+            <div className="h-12 w-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary mb-4">
+              <FileSpreadsheet className="h-6 w-6" />
+            </div>
+            <DialogTitle className="text-2xl font-headline">Export Intelligence Matrix</DialogTitle>
             <DialogDescription>
-              Select a date range to export your behavioral audit data as a CSV file.
+              Generate a high-fidelity CSV report containing every behavioral indicator for your records.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-4 py-4">
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  id="date"
-                  variant={"outline"}
-                  className={cn(
-                    "w-full justify-start text-left font-normal",
-                    !date && "text-muted-foreground"
-                  )}
-                >
-                  <CalendarDays className="mr-2 h-4 w-4" />
-                  {date?.from ? (
-                    date.to ? (
-                      <>
-                        {format(date.from, "LLL dd, y") + " - " + format(date.to, "LLL dd, y")}
-                      </>
+
+          <div className="space-y-6 py-4">
+            <div className="space-y-3">
+              <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                <Clock className="h-3 w-3" /> Quick Presets
+              </Label>
+              <div className="grid grid-cols-3 gap-2">
+                <Button variant="outline" size="sm" onClick={() => setPreset(0)} className="text-xs">Today</Button>
+                <Button variant="outline" size="sm" onClick={() => setPreset(7)} className="text-xs">Last 7 Days</Button>
+                <Button variant="outline" size="sm" onClick={() => setPreset(30)} className="text-xs">Last 30 Days</Button>
+              </div>
+            </div>
+
+            <Separator />
+
+            <div className="space-y-3">
+              <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                <CalendarDays className="h-3 w-3" /> Custom Range
+              </Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    id="date"
+                    variant={"outline"}
+                    className={cn(
+                      "w-full justify-start text-left font-normal h-12 border-primary/20",
+                      !date && "text-muted-foreground"
+                    )}
+                  >
+                    <CalendarDays className="mr-2 h-4 w-4 text-primary" />
+                    {date?.from ? (
+                      date.to ? (
+                        <>
+                          {format(date.from, "MMM dd, yyyy")} - {format(date.to, "MMM dd, yyyy")}
+                        </>
+                      ) : (
+                        format(date.from, "MMM dd, yyyy")
+                      )
                     ) : (
-                      format(date.from, "LLL dd, y")
-                    )
-                  ) : (
-                    <span>Pick a date</span>
-                  )}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  initialFocus
-                  mode="range"
-                  defaultMonth={date?.from}
-                  selected={date}
-                  onSelect={setDate}
-                  numberOfMonths={2}
-                />
-              </PopoverContent>
-            </Popover>
+                      <span>Select date range</span>
+                    )}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    initialFocus
+                    mode="range"
+                    defaultMonth={date?.from}
+                    selected={date}
+                    onSelect={setDate}
+                    numberOfMonths={2}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDownloadOpen(false)}>Cancel</Button>
-            <Button onClick={handleDownloadCSV} disabled={!date?.from || !date?.to}>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="ghost" onClick={() => setIsDownloadOpen(false)} className="flex-1">Cancel</Button>
+            <Button onClick={handleDownloadCSV} disabled={!date?.from || !date?.to} className="flex-1 bg-primary hover:bg-primary/90">
               <Download className="mr-2 h-4 w-4" />
-              Download CSV
+              Generate CSV
             </Button>
           </DialogFooter>
         </DialogContent>
