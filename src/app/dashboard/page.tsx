@@ -9,7 +9,18 @@ import { TranscriptResults } from "@/components/meetings/TranscriptResults";
 import { useUser } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Plus, Loader2, LineChart } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { 
+  Plus, 
+  Loader2, 
+  LineChart, 
+  ShieldCheck, 
+  Zap, 
+  Activity, 
+  Target, 
+  Search,
+  CheckCircle2
+} from "lucide-react";
 import Link from "next/link";
 
 export default function DashboardPage() {
@@ -41,31 +52,35 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background relative">
+    <div className="min-h-screen flex flex-col bg-background relative overflow-x-hidden">
       <Navbar />
 
-      <main className="flex-1 container mx-auto px-6 py-8 space-y-8">
+      <main className="flex-1 container mx-auto px-6 py-8 space-y-12">
         <header className="flex flex-col md:flex-row justify-between items-start gap-4 animate-in fade-in slide-in-from-top-4 duration-700">
           <div className="space-y-2">
-            <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Intelligence Hub</h1>
-            <p className="text-muted-foreground">
+            <div className="flex items-center gap-2">
+               <ShieldCheck className="h-5 w-5 text-primary" />
+               <span className="text-xs font-black uppercase tracking-widest text-primary">Intelligence Hub</span>
+            </div>
+            <h1 className="text-4xl font-headline font-black text-foreground tracking-tight">Audit Dashboard</h1>
+            <p className="text-muted-foreground text-lg max-w-2xl">
               {result 
-                ? "Review your performance matrix audit report below." 
-                : "Select an audit method to begin your zero-latency analysis."}
+                ? "Review your detailed performance scorecard below." 
+                : "Select an audit method to begin a comprehensive behavioral analysis of your media."}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link href="/audit-dashboard">
-              <Button variant="outline" className="flex items-center gap-2 border-primary/20 hover:bg-primary/5 transition-all hover:scale-105">
+              <Button variant="outline" className="flex items-center gap-2 border-primary/20 hover:bg-primary/5 transition-all hover:scale-105 shadow-sm">
                 <LineChart className="h-4 w-4 text-primary" />
-                Audit Analytics
+                Audit Analytics Matrix
               </Button>
             </Link>
             {result && (
               <Button 
                 variant="default" 
                 onClick={() => setResult(null)} 
-                className="flex items-center gap-2 animate-in fade-in zoom-in-95 duration-300 hover:scale-105 active:scale-95 shadow-lg"
+                className="flex items-center gap-2 animate-in fade-in zoom-in-95 duration-300 hover:scale-105 active:scale-95 shadow-lg bg-primary"
               >
                 <Plus className="h-4 w-4" />
                 New Analysis
@@ -74,8 +89,9 @@ export default function DashboardPage() {
           </div>
         </header>
 
-        <div className="grid grid-cols-1 gap-8">
-          {!result ? (
+        {!result ? (
+          <div className="space-y-12">
+            {/* Main Audit Inputs */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div className="animate-in fade-in slide-in-from-bottom-6 duration-700 delay-150 fill-mode-both">
                 <MeetingInput type="audio" onResult={handleResult} />
@@ -87,22 +103,102 @@ export default function DashboardPage() {
                 <TranscriptInput onResult={handleResult} />
               </div>
             </div>
-          ) : (
-            <div id="results" className="pt-4 space-y-8 animate-in fade-in zoom-in-[0.98] duration-1000">
-              <div className="flex items-center justify-between">
-                <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
-                  <span className="h-8 w-1 bg-primary rounded-full animate-pulse"></span>
-                  Real-time Matrix Scorecard
-                </h2>
-              </div>
-              {result.mediaType === 'transcript' ? (
-                <TranscriptResults result={result.fullMatrixResult} />
-              ) : (
-                <MeetingResults result={result} />
-              )}
+
+            {/* Educational Content Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pt-4">
+              <Card className="bg-primary/5 border-primary/10 shadow-sm animate-in fade-in slide-in-from-left duration-1000 delay-500 fill-mode-both">
+                <CardHeader>
+                  <CardTitle className="text-lg font-headline flex items-center gap-2">
+                    <Zap className="h-5 w-5 text-primary" />
+                    Audio Intelligence
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="text-sm text-muted-foreground leading-relaxed">
+                  Focuses on vocal variety, pacing, and pronunciation. Our AI isolates verbal markers to evaluate engagement and authority without visual bias.
+                  <ul className="mt-4 space-y-2">
+                    <li className="flex items-center gap-2"><CheckCircle2 className="h-3 w-3 text-primary" /> Pacing Analysis</li>
+                    <li className="flex items-center gap-2"><CheckCircle2 className="h-3 w-3 text-primary" /> Tone Consistency</li>
+                    <li className="flex items-center gap-2"><CheckCircle2 className="h-3 w-3 text-primary" /> Articulation Quality</li>
+                  </ul>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-accent/5 border-accent/10 shadow-sm animate-in fade-in slide-in-from-bottom duration-1000 delay-600 fill-mode-both">
+                <CardHeader>
+                  <CardTitle className="text-lg font-headline flex items-center gap-2 text-accent-foreground">
+                    <Activity className="h-5 w-5" />
+                    Video Presence
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="text-sm text-muted-foreground leading-relaxed">
+                  Analyzes visual cues, including posture, eye contact, and gestures. Combines visual behavior with audio data for a 360° behavioral audit.
+                   <ul className="mt-4 space-y-2">
+                    <li className="flex items-center gap-2"><CheckCircle2 className="h-3 w-3 text-accent-foreground" /> Eye-Level Posture</li>
+                    <li className="flex items-center gap-2"><CheckCircle2 className="h-3 w-3 text-accent-foreground" /> Natural Gesture Flow</li>
+                    <li className="flex items-center gap-2"><CheckCircle2 className="h-3 w-3 text-accent-foreground" /> Presentation Rhythm</li>
+                  </ul>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-muted/30 border-muted-foreground/10 shadow-sm animate-in fade-in slide-in-from-right duration-1000 delay-700 fill-mode-both">
+                <CardHeader>
+                  <CardTitle className="text-lg font-headline flex items-center gap-2">
+                    <Search className="h-5 w-5 text-muted-foreground" />
+                    Transcript Clarity
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="text-sm text-muted-foreground leading-relaxed">
+                  Evaluates content structure, simple language usage, and knowledge depth based purely on text. Ideal for post-meeting documentation audits.
+                   <ul className="mt-4 space-y-2">
+                    <li className="flex items-center gap-2"><CheckCircle2 className="h-3 w-3 text-muted-foreground" /> Structural Logic</li>
+                    <li className="flex items-center gap-2"><CheckCircle2 className="h-3 w-3 text-muted-foreground" /> Complexity Score</li>
+                    <li className="flex items-center gap-2"><CheckCircle2 className="h-3 w-3 text-muted-foreground" /> Goal Alignment</li>
+                  </ul>
+                </CardContent>
+              </Card>
             </div>
-          )}
-        </div>
+
+            {/* Matrix Quick Reference */}
+            <section className="bg-card rounded-2xl border p-8 space-y-6 animate-in fade-in zoom-in-95 duration-1000 delay-800 fill-mode-both">
+               <div className="flex items-center gap-3">
+                  <Target className="h-8 w-8 text-primary" />
+                  <div>
+                    <h2 className="text-2xl font-headline font-bold">The 7-Indicator Matrix</h2>
+                    <p className="text-muted-foreground">Every audit is cross-referenced against our proprietary behavioral standards.</p>
+                  </div>
+               </div>
+               <div className="flex flex-wrap gap-3">
+                 {[
+                   "Clarity & Articulation", 
+                   "Tone & Engagement", 
+                   "Confidence & Body Language", 
+                   "Knowledge & Expertise", 
+                   "Feedback Mechanism", 
+                   "Follow-ups", 
+                   "Timing"
+                 ].map((indicator, i) => (
+                   <span key={i} className="px-4 py-2 bg-muted rounded-full text-xs font-bold uppercase tracking-wider text-muted-foreground border hover:border-primary hover:text-primary transition-all cursor-default">
+                     {indicator}
+                   </span>
+                 ))}
+               </div>
+            </section>
+          </div>
+        ) : (
+          <div id="results" className="pt-4 space-y-8 animate-in fade-in zoom-in-[0.98] duration-1000">
+            <div className="flex items-center justify-between">
+              <h2 className="text-3xl font-headline font-black flex items-center gap-3">
+                <span className="h-10 w-1.5 bg-primary rounded-full animate-pulse"></span>
+                Matrix Scorecard Analysis
+              </h2>
+            </div>
+            {result.mediaType === 'transcript' ? (
+              <TranscriptResults result={result.fullMatrixResult} />
+            ) : (
+              <MeetingResults result={result} />
+            )}
+          </div>
+        )}
       </main>
     </div>
   );
