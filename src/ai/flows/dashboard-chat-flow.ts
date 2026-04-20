@@ -37,7 +37,12 @@ const dashboardChatFlow = ai.defineFlow(
     const { text } = await ai.generate({
       model: 'googleai/gemini-2.5-flash',
       prompt: input.message,
-      history: input.history?.map(h => ({ role: h.role, content: [{ text: h.text }] })),
+      // In Genkit 1.x, conversation history is passed via the 'messages' property.
+      // The 'prompt' property above is automatically appended as the final user message.
+      messages: input.history?.map(h => ({ 
+        role: h.role, 
+        content: [{ text: h.text }] 
+      })),
       system: `You are the Video Insight AI Assistant. 
       You help users understand their communication quality audits, provide tips on public speaking, and explain the 7-indicator behavioral matrix. 
       The matrix covers: Clarity, Tone, Confidence, Expertise, Feedback, Follow-ups, and Timing.
