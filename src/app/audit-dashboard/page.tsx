@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, orderBy, limit } from "firebase/firestore";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { 
@@ -22,7 +22,10 @@ import {
   Info,
   CalendarDays,
   FileSpreadsheet,
-  Clock
+  Clock,
+  Activity,
+  Zap,
+  Flame
 } from "lucide-react";
 import { format, isValid, isWithinInterval, startOfDay, endOfDay, subDays } from "date-fns";
 import Link from "next/link";
@@ -44,6 +47,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 import { DateRange } from "react-day-picker";
 import { Separator } from "@/components/ui/separator";
+import { 
+  Radar, 
+  RadarChart, 
+  PolarGrid, 
+  PolarAngleAxis, 
+  PolarRadiusAxis, 
+  ResponsiveContainer 
+} from "recharts";
 
 // Helper to safely convert Firestore values to a valid Date object
 const toDate = (val: any): Date | null => {
@@ -55,6 +66,16 @@ const toDate = (val: any): Date | null => {
   const d = new Date(val);
   return isValid(d) ? d : null;
 };
+
+const matrixCategories = [
+  { key: 'clarityAndArticulation', label: 'Clarity' },
+  { key: 'toneAndEngagement', label: 'Engagement' },
+  { key: 'confidenceAndBodyLanguage', label: 'Confidence' },
+  { key: 'knowledgeAndExpertise', label: 'Expertise' },
+  { key: 'feedbackMechanism', label: 'Feedback' },
+  { key: 'clarificationsAndFollowUps', label: 'Follow-ups' },
+  { key: 'timing', label: 'Timing' }
+];
 
 export default function AuditDashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -93,18 +114,9 @@ export default function AuditDashboardPage() {
   const calculateTotalSum = (m: any) => {
     if (!m) return 0;
     const allScores: number[] = [];
-    const categories = [
-      'clarityAndArticulation',
-      'toneAndEngagement',
-      'confidenceAndBodyLanguage',
-      'knowledgeAndExpertise',
-      'feedbackMechanism',
-      'clarificationsAndFollowUps',
-      'timing'
-    ];
     
-    categories.forEach(catKey => {
-      const category = m[catKey];
+    matrixCategories.forEach(cat => {
+      const category = m[cat.key];
       if (category) {
         Object.entries(category).forEach(([key, value]) => {
           if (key !== 'overallCategory' && typeof value === 'object' && value !== null && 'score' in value) {
@@ -233,6 +245,43 @@ export default function AuditDashboardPage() {
     setDate({ from, to });
   };
 
+  const getHeatmapAverages = () => {
+    if (allAudits.length === 0) return matrixCategories.map(c => ({ ...c, avg: 0 }));
+
+    return matrixCategories.map(cat => {
+      let total = 0;
+      let count = 0;
+
+      allAudits.forEach(audit => {
+        const m = audit.fullMatrixResult;
+        const categoryData = m?.[cat.key];
+        if (categoryData) {
+          Object.entries(categoryData).forEach(([key, val]: [string, any]) => {
+            if (key !== 'overallCategory' && val?.score !== undefined) {
+              total += val.score;
+              count++;
+            }
+          });
+        }
+      });
+
+      return {
+        ...cat,
+        avg: count > 0 ? (total / count) : 0
+      };
+    });
+  };
+
+  const heatmapData = getHeatmapAverages();
+
+  const getHeatColor = (score: number) => {
+    if (score >= 4.5) return "bg-emerald-600 text-white border-emerald-700";
+    if (score >= 3.8) return "bg-emerald-400 text-emerald-950 border-emerald-500";
+    if (score >= 3.0) return "bg-amber-300 text-amber-950 border-amber-400";
+    if (score >= 2.0) return "bg-orange-400 text-orange-950 border-orange-500";
+    return "bg-red-500 text-white border-red-600";
+  };
+
   if (isUserLoading) {
     return (
       <div className="min-h-screen flex flex-col bg-background">
@@ -291,7 +340,7 @@ export default function AuditDashboardPage() {
             <Button 
               variant="default" 
               size="sm" 
-              className="gap-2 bg-primary hover:bg-primary/90 shadow-lg animate-in zoom-in-95 duration-300" 
+              className="gap-2 bg-primary hover:bg-primary/90 shadow-lg" 
               onClick={() => setIsDownloadOpen(true)}
             >
               <FileSpreadsheet className="h-4 w-4" />
@@ -318,13 +367,13 @@ export default function AuditDashboardPage() {
           <Card className="border-l-4 border-l-primary shadow-sm bg-primary/5">
             <CardHeader className="pb-2">
               <CardTitle className="text-xs font-bold uppercase text-muted-foreground flex items-center justify-between">
-                Avg Cumulative Score
+                Avg Matrix Score
                 <Target className="h-4 w-4 text-primary" />
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-4xl font-black text-primary">{avgSum}</div>
-              <p className="text-[10px] font-medium text-muted-foreground mt-1">Average cumulative behavioral score</p>
+              <p className="text-[10px] font-medium text-muted-foreground mt-1">Average cumulative intelligence score</p>
             </CardContent>
           </Card>
 
@@ -356,6 +405,80 @@ export default function AuditDashboardPage() {
             </CardContent>
           </Card>
         </div>
+
+        {allAudits.length > 0 && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <Card className="lg:col-span-2 border-primary/10 shadow-md">
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <Flame className="h-5 w-5 text-orange-500" />
+                      Engagement Heatmap
+                    </CardTitle>
+                    <CardDescription>Visualizing performance density across core behavioral categories.</CardDescription>
+                  </div>
+                  <div className="flex gap-1">
+                    {[1, 2, 3, 4, 5].map(v => (
+                      <div key={v} className={cn("h-3 w-3 rounded-sm border", getHeatColor(v))} />
+                    ))}
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="pt-6">
+                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
+                  {heatmapData.map((data) => (
+                    <div 
+                      key={data.key} 
+                      className={cn(
+                        "flex flex-col items-center justify-center p-4 rounded-xl border-2 transition-all hover:scale-105 group",
+                        getHeatColor(data.avg)
+                      )}
+                    >
+                      <span className="text-[9px] font-black uppercase tracking-tighter opacity-70 group-hover:opacity-100">{data.label}</span>
+                      <span className="text-xl font-black">{data.avg.toFixed(1)}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-6 p-4 bg-muted/30 rounded-lg border border-dashed flex items-center gap-4">
+                  <Activity className="h-8 w-8 text-primary opacity-40 shrink-0" />
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Higher intensity blocks indicate exceptional performance in that behavioral category. 
+                    Monitor these "hot spots" to ensure consistent communication quality across all media types.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-primary/10 shadow-md overflow-hidden">
+               <CardHeader className="pb-0 bg-primary/5">
+                <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2 text-primary">
+                  <Zap className="h-4 w-4" />
+                  Behavioral Balance
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0 h-[300px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <RadarChart cx="50%" cy="50%" outerRadius="70%" data={heatmapData}>
+                    <PolarGrid stroke="hsl(var(--muted-foreground))" strokeOpacity={0.1} />
+                    <PolarAngleAxis 
+                      dataKey="label" 
+                      tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10, fontWeight: 700 }} 
+                    />
+                    <PolarRadiusAxis domain={[0, 5]} axisLine={false} tick={false} />
+                    <Radar
+                      name="Averages"
+                      dataKey="avg"
+                      stroke="hsl(var(--primary))"
+                      fill="hsl(var(--primary))"
+                      fillOpacity={0.4}
+                    />
+                  </RadarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
         {allAudits.length === 0 && !isDbLoading ? (
           <Card className="p-20 text-center border-dashed">
