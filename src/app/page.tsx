@@ -88,7 +88,7 @@ export default function Home() {
             <div className="flex flex-col sm:flex-row justify-center items-center gap-4 pt-4 animate-in fade-in zoom-in-95 duration-1000 delay-500 fill-mode-both">
               <Link href="/login">
                 <Button size="lg" className="h-16 px-12 text-xl gap-3 shadow-xl hover:shadow-2xl transition-all hover:scale-110 active:scale-95 duration-300 group bg-primary">
-                  Start Free Audit
+                  Get Started
                   <ArrowRight className="h-6 w-6 group-hover:translate-x-2 transition-transform" />
                 </Button>
               </Link>
@@ -211,7 +211,7 @@ export default function Home() {
           <div className="flex flex-col sm:flex-row justify-center gap-6 pt-4">
             <Link href="/login">
               <Button size="lg" className="h-16 px-12 text-xl hover:scale-110 active:scale-95 duration-300 shadow-2xl bg-primary font-bold">
-                Launch My Dashboard
+                Get Started
               </Button>
             </Link>
           </div>
