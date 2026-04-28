@@ -25,7 +25,8 @@ import {
   Github,
   Linkedin,
   Mail,
-  Globe
+  Globe,
+  Target
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,11 +57,6 @@ export default function Home() {
               Sign In
             </Button>
           </Link>
-          <Link href="/login">
-            <Button className="hidden md:flex shadow-lg hover:shadow-primary/20 transition-all font-bold">
-              Get Started
-            </Button>
-          </Link>
         </div>
       </header>
 
@@ -85,7 +81,7 @@ export default function Home() {
                 </span>
               </h1>
               <p className="text-xl md:text-2xl text-muted-foreground leading-relaxed max-w-2xl mx-auto animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-300 fill-mode-both">
-                The only multimodal platform that audits video, audio, and transcripts against 25+ behavioral indicators. Stop guessing and start growing.
+                The only multimodal platform that audits video, audio, and transcripts against our proprietary behavioral matrix. Stop guessing and start growing.
               </p>
             </div>
 
@@ -96,10 +92,6 @@ export default function Home() {
                   <ArrowRight className="h-6 w-6 group-hover:translate-x-2 transition-transform" />
                 </Button>
               </Link>
-              <Button variant="ghost" size="lg" className="h-16 px-8 text-lg font-bold gap-2 hover:bg-primary/5">
-                <FileText className="h-5 w-5" />
-                View Sample Report
-              </Button>
             </div>
           </div>
         </section>
@@ -214,7 +206,7 @@ export default function Home() {
           </div>
           <h2 className="text-4xl md:text-6xl font-black font-headline tracking-tighter text-primary">Ready to benchmark <br/> your communication?</h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed font-medium">
-            Join the elite circle of communicators using Video Insight to master every video call, presentation, and email.
+            Join the elite circle of communicators using Video Insight to master every video call and presentation.
           </p>
           <div className="flex flex-col sm:flex-row justify-center gap-6 pt-4">
             <Link href="/login">
