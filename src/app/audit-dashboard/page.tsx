@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -7,6 +8,7 @@ import { collection, query, orderBy, limit } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { useRouter } from "next/navigation";
 import { 
   Loader2, 
   BarChart3, 
@@ -80,6 +82,7 @@ const matrixCategories = [
 export default function AuditDashboardPage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
+  const router = useRouter();
   const [selectedAudit, setSelectedAudit] = useState<any>(null);
   const [localAudits, setLocalAudits] = useState<any[]>([]);
   const [isDownloadOpen, setIsDownloadOpen] = useState(false);
@@ -87,6 +90,12 @@ export default function AuditDashboardPage() {
     from: subDays(new Date(), 7),
     to: new Date(),
   });
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push("/");
+    }
+  }, [user, isUserLoading, router]);
 
   // Fetch all audits from Firestore
   const auditsQuery = useMemoFirebase(() => {
@@ -282,7 +291,7 @@ export default function AuditDashboardPage() {
     return "bg-red-500 text-white border-red-600";
   };
 
-  if (isUserLoading) {
+  if (isUserLoading || !user) {
     return (
       <div className="min-h-screen flex flex-col bg-background">
         <Navbar />
