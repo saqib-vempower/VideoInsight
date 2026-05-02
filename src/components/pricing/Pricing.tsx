@@ -9,7 +9,17 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Check, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
-const plans = [
+interface Plan {
+  name: string;
+  price: string;
+  priceInCents: number;
+  duration: string;
+  features: string[];
+  cta: string;
+  planId: string;
+}
+
+const plans: Plan[] = [
   {
     name: 'Free',
     price: '$0',
@@ -55,13 +65,17 @@ const plans = [
   }
 ];
 
-export function Pricing({ onPlanSelected }) {
+interface PricingProps {
+    onPlanSelected: (subscriptionData: any) => void;
+}
+
+export function Pricing({ onPlanSelected }: PricingProps) {
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
-  const [isSubmitting, setIsSubmitting] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState<string | null>(null);
 
-  const handleSelectPlan = async (plan) => {
+  const handleSelectPlan = async (plan: Plan) => {
     if (!user || !firestore) {
         toast({ title: "Error", description: "You must be logged in to select a plan.", variant: "destructive" });
         return;
@@ -119,7 +133,7 @@ export function Pricing({ onPlanSelected }) {
             <Button 
                 className="w-full"
                 onClick={() => handleSelectPlan(plan)}
-                disabled={isSubmitting}
+                disabled={!!isSubmitting}
             >
               {isSubmitting === plan.planId && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {plan.cta}

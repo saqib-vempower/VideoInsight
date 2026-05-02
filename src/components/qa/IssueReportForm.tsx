@@ -11,7 +11,12 @@ import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-export function IssueReportForm({ onIssueReported, closeDialog }) {
+interface IssueReportFormProps {
+  onIssueReported: () => void;
+  closeDialog: () => void;
+}
+
+export function IssueReportForm({ onIssueReported, closeDialog }: IssueReportFormProps) {
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -20,7 +25,7 @@ export function IssueReportForm({ onIssueReported, closeDialog }) {
   const [category, setCategory] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title || !description || !category || !user || !firestore) {
       toast({

@@ -4,7 +4,12 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Pricing } from "./Pricing";
 
-export function SubscriptionModal({ isOpen, onPlanSelected }) {
+interface SubscriptionModalProps {
+  isOpen: boolean;
+  onPlanSelected: (subscriptionData: any) => void;
+}
+
+export function SubscriptionModal({ isOpen, onPlanSelected }: SubscriptionModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={() => {}}>
       <DialogContent className="max-w-4xl">

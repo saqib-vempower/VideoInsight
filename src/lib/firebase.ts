@@ -1,12 +1,20 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
-import config from "../../firebase-applet-config.json";
 
-const firebaseConfig = config.firebase;
+const firebaseConfig = {
+    apiKey: "AIzaSyB6ZSVJzU-bGktf4cg7mRdMQd9SEe_M_b4",
+    authDomain: "studio-9503900581-c401b.firebaseapp.com",
+    projectId: "studio-9503900581-c401b",
+    storageBucket: "studio-9503900581-c401b.firebasestorage.app",
+    messagingSenderId: "663069472966",
+    appId: "1:663069472966:web:b257c490301c2606617fc7"
+  };
 
-const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+if (!firebaseConfig.apiKey) {
+  console.error("❌ Firebase config missing");
+}
 
-export { auth, db };
+const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+export const auth = getAuth(app);
+
+export default app;
