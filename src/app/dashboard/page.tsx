@@ -6,7 +6,8 @@ import { MeetingInput } from "@/components/meetings/MeetingInput";
 import { TranscriptInput } from "@/components/meetings/TranscriptInput";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
 import { TranscriptResults } from "@/components/meetings/TranscriptResults";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
+import { doc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,20 +20,39 @@ import {
   Activity, 
   Target, 
   Search,
-  CheckCircle2
+  CheckCircle2,
+  Sparkles
 } from "lucide-react";
 import Link from "next/link";
 
 export default function DashboardPage() {
   const [result, setResult] = useState<any>(null);
+  const [greeting, setGreeting] = useState("Welcome");
   const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
   const router = useRouter();
+
+  // Fetch the user's Firestore profile to get their name
+  const userProfileRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, "users", user.uid);
+  }, [firestore, user]);
+
+  const { data: profile } = useDoc(userProfileRef);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push("/");
     }
   }, [user, isUserLoading, router]);
+
+  // Handle dynamic greeting logic on client to avoid hydration mismatch
+  useEffect(() => {
+    const hour = new Date().getHours();
+    if (hour < 12) setGreeting("Good Morning");
+    else if (hour < 18) setGreeting("Good Afternoon");
+    else setGreeting("Good Evening");
+  }, []);
 
   if (isUserLoading || !user) {
     return (
@@ -51,6 +71,8 @@ export default function DashboardPage() {
     }, 100);
   };
 
+  const userName = profile?.name || user.displayName || "Communicator";
+
   return (
     <div className="min-h-screen flex flex-col bg-background relative overflow-x-hidden">
       <Navbar />
@@ -59,10 +81,12 @@ export default function DashboardPage() {
         <header className="flex flex-col md:flex-row justify-between items-start gap-4 animate-in fade-in slide-in-from-top-4 duration-700">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-               <ShieldCheck className="h-5 w-5 text-primary" />
-               <span className="text-xs font-black uppercase tracking-widest text-primary">Intelligence Hub</span>
+               <Sparkles className="h-5 w-5 text-primary animate-pulse" />
+               <span className="text-xs font-black uppercase tracking-widest text-primary">Behavioral Intelligence Hub</span>
             </div>
-            <h1 className="text-4xl font-headline font-black text-foreground tracking-tight">Audit Dashboard</h1>
+            <h1 className="text-4xl font-headline font-black text-foreground tracking-tight flex items-baseline gap-3">
+              {greeting}, <span className="text-primary">{userName}</span>
+            </h1>
             <p className="text-muted-foreground text-lg max-w-2xl">
               {result 
                 ? "Review your detailed performance scorecard below." 
