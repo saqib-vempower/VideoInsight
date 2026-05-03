@@ -18,7 +18,8 @@ service cloud.firestore {
     }
     
     function isStaff() {
-      return getUserRole() in ['qa', 'admin'];
+      let role = getUserRole();
+      return role == 'qa' || role == 'admin';
     }
 
     match /users/{userId} {
@@ -27,15 +28,22 @@ service cloud.firestore {
     }
 
     match /audits/{auditId} {
-      // Allow users to read their own audits, or staff to read all audits for review
-      // We use resource.data.userId for existing docs and check UID for the query filter
-      allow read: if isAuthenticated() && (isStaff() || resource.data.userId == request.auth.uid);
+      // Explicitly handle list vs get for better query validation
+      allow list: if isAuthenticated() && (
+        (resource != null && resource.data.userId == request.auth.uid) || 
+        isStaff()
+      );
+      
+      allow get: if isAuthenticated() && (
+        (resource != null && resource.data.userId == request.auth.uid) || 
+        isStaff()
+      );
       
       // Allow users to create audits associated with their own account
       allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       
       // Allow owners or staff to manage audit records
-      allow update, delete: if isAuthenticated() && (isStaff() || resource.data.userId == request.auth.uid);
+      allow update, delete: if isAuthenticated() && (isStaff() || (resource != null && resource.data.userId == request.auth.uid));
     }
 
     match /issues/{issueId} {

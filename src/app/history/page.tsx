@@ -9,12 +9,21 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Calendar, ChevronRight, FileSearch, Video, Mic, Clock, Trash2, FileText } from "lucide-react";
-import { format } from "date-fns";
+import { format, isValid } from "date-fns";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
 import { TranscriptResults } from "@/components/meetings/TranscriptResults";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
+
+const toDate = (val: any): Date | null => {
+  if (!val) return null;
+  if (typeof val === 'object' && val.seconds !== undefined) {
+    return new Date(val.seconds * 1000);
+  }
+  const d = new Date(val);
+  return isValid(d) ? d : null;
+};
 
 export default function HistoryPage() {
   const { user, isUserLoading } = useUser();
@@ -41,9 +50,6 @@ export default function HistoryPage() {
     type: a.mediaType === 'transcript' ? 'transcript' : 'meeting'
   }));
 
-  /**
-   * Calculates the overall score based on Top-20 performance indicators.
-   */
   const getOverallScore = (audit: any) => {
     const m = audit.fullMatrixResult;
     if (!m) return 0;
@@ -70,7 +76,6 @@ export default function HistoryPage() {
       }
     });
 
-    // Take top 20 scores and sum them
     const top20Sum = allScores
       .sort((a, b) => b - a)
       .slice(0, 20)
@@ -129,7 +134,7 @@ export default function HistoryPage() {
                     <div className="flex flex-col gap-2">
                       <Badge variant="outline" className="flex items-center gap-1 w-fit">
                         <Calendar className="h-3 w-3" />
-                        {audit.createdAt ? format(new Date(audit.createdAt), 'MMM d, yyyy') : 'Recently'}
+                        {audit.createdAt ? format(toDate(audit.createdAt) || new Date(), 'MMM d, yyyy') : 'Recently'}
                       </Badge>
                       <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                         {audit.type === 'transcript' ? (
@@ -211,7 +216,7 @@ export default function HistoryPage() {
                 </DialogTitle>
                 <div className="text-sm text-muted-foreground flex items-center gap-2">
                   <Clock className="h-3 w-3" />
-                  {selectedAudit?.createdAt && format(new Date(selectedAudit.createdAt), 'MMMM d, yyyy @ h:mm a')}
+                  {selectedAudit?.createdAt && format(toDate(selectedAudit.createdAt) || new Date(), 'MMMM d, yyyy @ h:mm a')}
                 </div>
               </div>
             </div>

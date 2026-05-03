@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import { format, isValid, isWithinInterval, startOfDay, endOfDay, subDays } from "date-fns";
 import Link from "next/link";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
 import { TranscriptResults } from "@/components/meetings/TranscriptResults";
 import { 
@@ -58,10 +58,8 @@ import {
   ResponsiveContainer 
 } from "recharts";
 
-// Helper to safely convert Firestore values to a valid Date object
 const toDate = (val: any): Date | null => {
   if (!val) return null;
-  // Handle Firestore Timestamp
   if (typeof val === 'object' && val.seconds !== undefined) {
     return new Date(val.seconds * 1000);
   }
@@ -97,7 +95,6 @@ export default function AuditDashboardPage() {
     }
   }, [user, isUserLoading, router]);
 
-  // Fetch audits from Firestore - FILTERED BY USER ID
   const auditsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
@@ -111,16 +108,16 @@ export default function AuditDashboardPage() {
   const { data: dbAudits, isLoading: isDbLoading, error: dbError } = useCollection(auditsQuery);
 
   useEffect(() => {
-    // Load local audits for immediate session feedback fallback
     const saved = localStorage.getItem('session_audits');
     if (saved) {
-      setLocalAudits(JSON.parse(saved));
+      try {
+        setLocalAudits(JSON.parse(saved));
+      } catch (e) {
+        console.error("Failed to parse local audits", e);
+      }
     }
   }, []);
 
-  /**
-   * Calculates the Total Score based on the top 20 scoring aspects (Out of 100).
-   */
   const calculateTotalSum = (m: any) => {
     if (!m) return 0;
     const allScores: number[] = [];
@@ -136,7 +133,6 @@ export default function AuditDashboardPage() {
       }
     });
 
-    // Sort descending and take top 20
     const top20Sum = allScores
       .sort((a, b) => b - a)
       .slice(0, 20)
@@ -152,7 +148,6 @@ export default function AuditDashboardPage() {
     }
   };
 
-  // Combine Firestore and Local audits, removing duplicates by ID
   const combinedAudits = [...(dbAudits || [])];
   const dbIds = new Set(combinedAudits.map(a => a.id));
   
@@ -162,98 +157,11 @@ export default function AuditDashboardPage() {
     }
   });
 
-  // Sort combined by date safely
   const allAudits = combinedAudits.sort((a, b) => {
     const dateA = toDate(a.createdAt)?.getTime() || 0;
     const dateB = toDate(b.createdAt)?.getTime() || 0;
     return dateB - dateA;
   });
-
-  const handleDownloadCSV = () => {
-    if (!date?.from || !date?.to) return;
-
-    const filtered = allAudits.filter(audit => {
-      const auditDate = toDate(audit.createdAt);
-      if (!auditDate) return false;
-      return isWithinInterval(auditDate, { 
-        start: startOfDay(date.from!), 
-        end: endOfDay(date.to!) 
-      });
-    });
-
-    if (filtered.length === 0) {
-      alert("No audits found for the selected date range.");
-      return;
-    }
-
-    // CSV Headers
-    const headers = [
-      "Date", "ID", "Media Type", "Total Score",
-      "Clarity: Pronunciation", "Clarity: Pacing", "Clarity: Simple Language",
-      "Tone: Connection", "Tone: Energy", "Tone: Participation", "Tone: Interactive", "Tone: Appr Tone",
-      "Confidence: Posture", "Confidence: Eye Contact", "Confidence: Gestures",
-      "Expertise: Understanding", "Expertise: Explanations", "Expertise: Queries", "Expertise: Answering",
-      "Feedback: Final FB", "Feedback: Timely FU", "Feedback: Real-time FB",
-      "FollowUps: Enc Qs", "FollowUps: Next Steps", "FollowUps: Concise Resp", "FollowUps: Key Points",
-      "Timing: Interaction", "Timing: Joining", "Timing: Ending"
-    ];
-
-    const rows = filtered.map(audit => {
-      const m = audit.fullMatrixResult;
-      const totalScore = calculateTotalSum(m);
-      const auditDate = toDate(audit.createdAt);
-      
-      return [
-        auditDate ? format(auditDate, 'yyyy-MM-dd HH:mm:ss') : 'N/A',
-        audit.id,
-        audit.mediaType,
-        totalScore,
-        m?.clarityAndArticulation?.pronunciation?.score || 0,
-        m?.clarityAndArticulation?.pacingAndSpeed?.score || 0,
-        m?.clarityAndArticulation?.simpleAndConciseLanguage?.score || 0,
-        m?.toneAndEngagement?.audienceConnection?.score || 0,
-        m?.toneAndEngagement?.energyAndEnthusiasm?.score || 0,
-        m?.toneAndEngagement?.encouragingParticipation?.score || 0,
-        m?.toneAndEngagement?.interactiveContent?.score || 0,
-        m?.toneAndEngagement?.appropriateTone?.score || 0,
-        m?.confidenceAndBodyLanguage?.posture?.score || 0,
-        m?.confidenceAndBodyLanguage?.eyeContact?.score || 0,
-        m?.confidenceAndBodyLanguage?.gestures?.score || 0,
-        m?.knowledgeAndExpertise?.depthOfUnderstanding?.score || 0,
-        m?.knowledgeAndExpertise?.clearExplanations?.score || 0,
-        m?.knowledgeAndExpertise?.properQueryManagement?.score || 0,
-        m?.knowledgeAndExpertise?.abilityToAnswerQuestions?.score || 0,
-        m?.feedbackMechanism?.finalFeedback?.score || 0,
-        m?.feedbackMechanism?.timelyFollowUp?.score || 0,
-        m?.feedbackMechanism?.realTimeFeedback?.score || 0,
-        m?.clarificationsAndFollowUps?.encouragingQuestions?.score || 0,
-        m?.clarificationsAndFollowUps?.providingNextSteps?.score || 0,
-        m?.clarificationsAndFollowUps?.clearAndConciseResponses?.score || 0,
-        m?.clarificationsAndFollowUps?.revisitKeyPoints?.score || 0,
-        m?.timing?.timeForInteraction?.score || 0,
-        m?.timing?.joiningOnTime?.score || 0,
-        m?.timing?.endingOnTime?.score || 0
-      ];
-    });
-
-    const csvContent = [headers, ...rows].map(e => e.join(",")).join("\n");
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", `video_insight_matrix_${format(date.from, 'yyyyMMdd')}_${format(date.to, 'yyyyMMdd')}.csv`);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setIsDownloadOpen(false);
-  };
-
-  const setPreset = (days: number) => {
-    const to = new Date();
-    const from = subDays(to, days);
-    setDate({ from, to });
-  };
 
   const getHeatmapAverages = () => {
     if (allAudits.length === 0) return matrixCategories.map(c => ({ ...c, avg: 0 }));
@@ -347,15 +255,6 @@ export default function AuditDashboardPage() {
                 LOCAL SESSION
               </div>
             )}
-            <Button 
-              variant="default" 
-              size="sm" 
-              className="gap-2 bg-primary hover:bg-primary/90 shadow-lg" 
-              onClick={() => setIsDownloadOpen(true)}
-            >
-              <FileSpreadsheet className="h-4 w-4" />
-              Download Matrix
-            </Button>
             <Button variant="outline" size="sm" className="gap-2 border-destructive/20 text-destructive hover:bg-destructive/5" onClick={clearHistory}>
               <Trash2 className="h-4 w-4" />
               Clear Local
@@ -622,12 +521,6 @@ export default function AuditDashboardPage() {
 
       <Dialog open={!!selectedAudit} onOpenChange={() => setSelectedAudit(null)}>
         <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-2xl font-headline flex items-center justify-between">
-              Detailed Performance Scorecard
-            </DialogTitle>
-          </DialogHeader>
-          
           {selectedAudit && (
             <div className="mt-6">
               {selectedAudit.mediaType === 'transcript' ? (
@@ -637,84 +530,6 @@ export default function AuditDashboardPage() {
               )}
             </div>
           )}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={isDownloadOpen} onOpenChange={setIsDownloadOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <div className="h-12 w-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary mb-4">
-              <FileSpreadsheet className="h-6 w-6" />
-            </div>
-            <DialogTitle className="text-2xl font-headline">Export Your Matrix</DialogTitle>
-            <DialogDescription>
-              Generate a high-fidelity CSV report containing your personal behavioral indicators.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-6 py-4">
-            <div className="space-y-3">
-              <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                <Clock className="h-3 w-3" /> Quick Presets
-              </Label>
-              <div className="grid grid-cols-3 gap-2">
-                <Button variant="outline" size="sm" onClick={() => setPreset(0)} className="text-xs">Today</Button>
-                <Button variant="outline" size="sm" onClick={() => setPreset(7)} className="text-xs">Last 7 Days</Button>
-                <Button variant="outline" size="sm" onClick={() => setPreset(30)} className="text-xs">Last 30 Days</Button>
-              </div>
-            </div>
-
-            <Separator />
-
-            <div className="space-y-3">
-              <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                <CalendarDays className="h-3 w-3" /> Custom Range
-              </Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    id="date"
-                    variant={"outline"}
-                    className={cn(
-                      "w-full justify-start text-left font-normal h-12 border-primary/20",
-                      !date && "text-muted-foreground"
-                    )}
-                  >
-                    <CalendarDays className="mr-2 h-4 w-4 text-primary" />
-                    {date?.from ? (
-                      date.to ? (
-                        <>
-                          {format(date.from, "MMM dd, yyyy")} - {format(date.to, "MMM dd, yyyy")}
-                        </>
-                      ) : (
-                        format(date.from, "MMM dd, yyyy")
-                      )
-                    ) : (
-                      <span>Select date range</span>
-                    )}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    initialFocus
-                    mode="range"
-                    defaultMonth={date?.from}
-                    selected={date}
-                    onSelect={setDate}
-                    numberOfMonths={2}
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
-          </div>
-
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="ghost" onClick={() => setIsDownloadOpen(false)} className="flex-1">Cancel</Button>
-            <Button onClick={handleDownloadCSV} disabled={!date?.from || !date?.to} className="flex-1 bg-primary hover:bg-primary/90">
-              <Download className="mr-2 h-4 w-4" />
-              Generate CSV
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
