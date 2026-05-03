@@ -51,6 +51,7 @@ export function AuthForm() {
         setDocumentNonBlocking(userRef, {
           id: user.uid,
           email: user.email,
+          name: name,
           role: "user",
           subscriptionPlan: "free",
           createdAt: new Date().toISOString(),

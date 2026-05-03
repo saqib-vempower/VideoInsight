@@ -16,6 +16,10 @@
           "description": "The user's email address.",
           "format": "email"
         },
+        "name": {
+          "type": "string",
+          "description": "The user's full name."
+        },
         "role": {
           "type": "string",
           "description": "The role assigned to the user.",
@@ -30,7 +34,7 @@
           "format": "date-time"
         }
       },
-      "required": ["id", "email", "role", "createdAt"]
+      "required": ["id", "email", "name", "role", "createdAt"]
     },
     "Audit": {
       "$schema": "http://json-schema.org/draft-07/schema#",
