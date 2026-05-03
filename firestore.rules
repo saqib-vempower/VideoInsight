@@ -8,48 +8,41 @@ service cloud.firestore {
     }
     
     function getUserRole() {
-      // Safely check for role, defaulting to 'user' if document doesn't exist
-      let userDocPath = /databases/$(database)/documents/users/$(request.auth.uid);
-      return exists(userDocPath) ? get(userDocPath).data.role : 'user';
-    }
-    
-    function isStaff() {
-      let role = getUserRole();
-      return role == 'qa' || role == 'admin';
+      // Safely get the user role, defaulting to 'user' if doc is missing
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(path) ? get(path).data.role : 'user';
     }
 
+    // User profile rules
     match /users/{userId} {
       allow read: if isAuthenticated();
-      allow write: if request.auth.uid == userId;
+      allow write: if isAuthenticated() && request.auth.uid == userId;
     }
 
+    // Audit record rules
     match /audits/{auditId} {
-      // Allow list if the user filters by their own UID or is staff
-      allow list: if isAuthenticated() && (
-        (resource != null && resource.data.userId == request.auth.uid) || 
-        isStaff()
-      );
+      // Owner access: allow list and get if the document belongs to the user
+      allow list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow get: if isAuthenticated() && resource.data.userId == request.auth.uid;
       
-      // Allow get if it's the owner, staff, or checking existence
-      allow get: if isAuthenticated() && (
-        resource == null || 
-        resource.data.userId == request.auth.uid || 
-        isStaff()
-      );
+      // Staff access: allow list and get for QA or Admin roles
+      allow list: if isAuthenticated() && getUserRole() in ['qa', 'admin'];
+      allow get: if isAuthenticated() && getUserRole() in ['qa', 'admin'];
       
-      // Allow users to create audits associated with their own account
+      // Creation: must be authenticated and setting own userId
       allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       
-      // Allow owners or staff to manage audit records
+      // Management: owners or staff can update/delete
       allow update, delete: if isAuthenticated() && (
-        isStaff() || 
-        (resource != null && resource.data.userId == request.auth.uid)
+        resource.data.userId == request.auth.uid || 
+        getUserRole() in ['qa', 'admin']
       );
     }
 
+    // Issue tracker rules
     match /issues/{issueId} {
       allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && isStaff();
+      allow write: if isAuthenticated() && getUserRole() in ['qa', 'admin'];
     }
   }
 }
