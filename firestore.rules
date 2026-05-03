@@ -7,42 +7,44 @@ service cloud.firestore {
       return request.auth != null;
     }
     
-    function getUserRole() {
-      // Safely get the user role, defaulting to 'user' if doc is missing
-      let path = /databases/$(database)/documents/users/$(request.auth.uid);
-      return exists(path) ? get(path).data.role : 'user';
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasAnyRole(roles) {
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      return isAuthenticated() && exists(userPath) && get(userPath).data.role in roles;
     }
 
     // User profile rules
     match /users/{userId} {
       allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && request.auth.uid == userId;
+      allow write: if isOwner(userId);
     }
 
     // Audit record rules
     match /audits/{auditId} {
-      // Owner access: allow list and get if the document belongs to the user
-      allow list: if isAuthenticated() && resource.data.userId == request.auth.uid;
-      allow get: if isAuthenticated() && resource.data.userId == request.auth.uid;
-      
-      // Staff access: allow list and get for QA or Admin roles
-      allow list: if isAuthenticated() && getUserRole() in ['qa', 'admin'];
-      allow get: if isAuthenticated() && getUserRole() in ['qa', 'admin'];
+      // Owner-based access (covers list and get)
+      // For list queries, the client must filter by userId == auth.uid
+      allow read: if isAuthenticated() && (
+        (resource != null && resource.data.userId == request.auth.uid) ||
+        hasAnyRole(['admin', 'qa'])
+      );
       
       // Creation: must be authenticated and setting own userId
       allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       
       // Management: owners or staff can update/delete
       allow update, delete: if isAuthenticated() && (
-        resource.data.userId == request.auth.uid || 
-        getUserRole() in ['qa', 'admin']
+        (resource != null && resource.data.userId == request.auth.uid) || 
+        hasAnyRole(['admin', 'qa'])
       );
     }
 
     // Issue tracker rules
     match /issues/{issueId} {
       allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && getUserRole() in ['qa', 'admin'];
+      allow write: if hasAnyRole(['admin', 'qa']);
     }
   }
 }
