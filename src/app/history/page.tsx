@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { useUser, useFirestore, useMemoFirebase, useCollection, deleteDocumentNonBlocking } from "@/firebase";
-import { collection, query, orderBy, doc, where } from "firebase/firestore";
+import { collection, query, orderBy, doc } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,14 +32,14 @@ export default function HistoryPage() {
   const [selectedAudit, setSelectedAudit] = useState<any>(null);
   const [auditToDelete, setAuditToDelete] = useState<any>(null);
 
+  // Global query: removed userId filter
   const auditsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
+    if (!firestore) return null;
     return query(
       collection(firestore, "audits"),
-      where("userId", "==", user.uid),
       orderBy("createdAt", "desc")
     );
-  }, [firestore, user]);
+  }, [firestore]);
 
   const { data: audits, isLoading } = useCollection(auditsQuery);
 
@@ -101,15 +101,15 @@ export default function HistoryPage() {
       <main className="flex-1 container mx-auto px-6 py-8 space-y-8">
         <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="space-y-2">
-            <h1 className="text-3xl font-headline font-bold text-primary">Audit History</h1>
-            <p className="text-muted-foreground">Review and manage your past recording and transcript intelligence reports.</p>
+            <h1 className="text-3xl font-headline font-bold text-primary">Global Audit History</h1>
+            <p className="text-muted-foreground">Review and manage all recordings and transcript reports across the platform.</p>
           </div>
         </header>
 
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-4">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
-            <p className="text-muted-foreground font-medium">Retrieving your insights...</p>
+            <p className="text-muted-foreground font-medium">Retrieving insights...</p>
           </div>
         ) : allAudits.length === 0 ? (
           <Card className="p-20 text-center border-dashed">
@@ -117,8 +117,8 @@ export default function HistoryPage() {
               <div className="p-4 bg-muted rounded-full">
                 <FileSearch className="h-12 w-12 text-muted-foreground" />
               </div>
-              <h3 className="text-xl font-bold">Your history is empty</h3>
-              <p className="text-muted-foreground max-w-sm">Start your first audit to see detailed analytics and matrix-based intelligence here.</p>
+              <h3 className="text-xl font-bold">History is empty</h3>
+              <p className="text-muted-foreground max-w-sm">No audits have been recorded yet.</p>
               <div className="flex gap-4">
                 <Button onClick={() => window.location.href='/dashboard'}>Go to Dashboard</Button>
               </div>
@@ -145,6 +145,9 @@ export default function HistoryPage() {
                             Media Audit
                           </>
                         )}
+                      </div>
+                      <div className="text-[10px] font-black text-primary truncate max-w-[150px]">
+                        BY: {audit.userEmail || 'Anonymous'}
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-2">
