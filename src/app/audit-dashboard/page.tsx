@@ -4,7 +4,7 @@
 import { useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, orderBy, limit } from "firebase/firestore";
+import { collection, query, orderBy, limit, where } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -97,11 +97,12 @@ export default function AuditDashboardPage() {
     }
   }, [user, isUserLoading, router]);
 
-  // Fetch all audits from Firestore
+  // Fetch audits from Firestore - FILTERED BY USER ID
   const auditsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
       collection(firestore, "audits"),
+      where("userId", "==", user.uid),
       orderBy("createdAt", "desc"),
       limit(100)
     );
@@ -329,10 +330,10 @@ export default function AuditDashboardPage() {
               </Link>
               <h1 className="text-3xl font-headline font-black text-primary flex items-center gap-2">
                 <LineChart className="h-8 w-8" />
-                Audit Analytics Matrix
+                Your Audit Matrix
               </h1>
             </div>
-            <p className="text-muted-foreground">Historical behavioral matrix analysis from all recorded audits.</p>
+            <p className="text-muted-foreground">Personal behavioral matrix analysis from your recorded audits.</p>
           </div>
           <div className="flex items-center gap-3">
              {dbAudits && dbAudits.length > 0 ? (
@@ -376,26 +377,26 @@ export default function AuditDashboardPage() {
           <Card className="border-l-4 border-l-primary shadow-sm bg-primary/5">
             <CardHeader className="pb-2">
               <CardTitle className="text-xs font-bold uppercase text-muted-foreground flex items-center justify-between">
-                Avg Matrix Score
+                Your Avg Score
                 <Target className="h-4 w-4 text-primary" />
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-4xl font-black text-primary">{avgSum}</div>
-              <p className="text-[10px] font-medium text-muted-foreground mt-1">Average cumulative intelligence score</p>
+              <p className="text-[10px] font-medium text-muted-foreground mt-1">Your average cumulative score</p>
             </CardContent>
           </Card>
 
           <Card className="border-l-4 border-l-emerald-500 shadow-sm bg-emerald-50/30">
             <CardHeader className="pb-2">
               <CardTitle className="text-xs font-bold uppercase text-muted-foreground flex items-center justify-between">
-                Total Matrix Records
+                Your Matrix Records
                 <BarChart3 className="h-4 w-4 text-emerald-500" />
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-4xl font-black text-emerald-600">{totalAudits}</div>
-              <p className="text-[10px] font-medium text-muted-foreground mt-1">Total recorded sessions in matrix</p>
+              <p className="text-[10px] font-medium text-muted-foreground mt-1">Total personal audits in matrix</p>
             </CardContent>
           </Card>
 
@@ -410,7 +411,7 @@ export default function AuditDashboardPage() {
               <div className="text-xl font-bold pt-1">
                 {lastActivityDate ? format(lastActivityDate, 'MMM d, yyyy') : 'N/A'}
               </div>
-              <p className="text-[10px] font-medium text-muted-foreground mt-2 uppercase tracking-tighter">Most recent matrix update</p>
+              <p className="text-[10px] font-medium text-muted-foreground mt-2 uppercase tracking-tighter">Your last update</p>
             </CardContent>
           </Card>
         </div>
@@ -423,9 +424,9 @@ export default function AuditDashboardPage() {
                   <div>
                     <CardTitle className="flex items-center gap-2">
                       <Flame className="h-5 w-5 text-orange-500" />
-                      Engagement Heatmap
+                      Your Engagement Heatmap
                     </CardTitle>
-                    <CardDescription>Visualizing performance density across core behavioral categories.</CardDescription>
+                    <CardDescription>Visualizing your performance density across categories.</CardDescription>
                   </div>
                   <div className="flex gap-1">
                     {[1, 2, 3, 4, 5].map(v => (
@@ -449,13 +450,6 @@ export default function AuditDashboardPage() {
                     </div>
                   ))}
                 </div>
-                <div className="mt-6 p-4 bg-muted/30 rounded-lg border border-dashed flex items-center gap-4">
-                  <Activity className="h-8 w-8 text-primary opacity-40 shrink-0" />
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Higher intensity blocks indicate exceptional performance in that behavioral category. 
-                    Monitor these "hot spots" to ensure consistent communication quality across all media types.
-                  </p>
-                </div>
               </CardContent>
             </Card>
 
@@ -463,7 +457,7 @@ export default function AuditDashboardPage() {
                <CardHeader className="pb-0 bg-primary/5">
                 <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2 text-primary">
                   <Zap className="h-4 w-4" />
-                  Behavioral Balance
+                  Your Behavioral Balance
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0 h-[300px]">
@@ -493,7 +487,7 @@ export default function AuditDashboardPage() {
           <Card className="p-20 text-center border-dashed">
             <div className="flex flex-col items-center gap-4 text-muted-foreground">
               <FileText className="h-12 w-12 opacity-20" />
-              <p className="text-lg font-medium">No audits recorded yet.</p>
+              <p className="text-lg font-medium">No personal audits recorded yet.</p>
               <Link href="/dashboard">
                 <Button variant="outline">Perform your first audit</Button>
               </Link>
@@ -504,7 +498,7 @@ export default function AuditDashboardPage() {
             <CardHeader className="bg-muted/30">
               <CardTitle className="flex items-center gap-2">
                 <FileText className="h-5 w-5 text-primary" />
-                Performance Scorecard Matrix
+                Your Performance Scorecard
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -652,9 +646,9 @@ export default function AuditDashboardPage() {
             <div className="h-12 w-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary mb-4">
               <FileSpreadsheet className="h-6 w-6" />
             </div>
-            <DialogTitle className="text-2xl font-headline">Export Intelligence Matrix</DialogTitle>
+            <DialogTitle className="text-2xl font-headline">Export Your Matrix</DialogTitle>
             <DialogDescription>
-              Generate a high-fidelity CSV report containing every behavioral indicator for your records.
+              Generate a high-fidelity CSV report containing your personal behavioral indicators.
             </DialogDescription>
           </DialogHeader>
 
