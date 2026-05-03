@@ -72,11 +72,14 @@ export function AuthForm() {
     } catch (error: any) {
       console.error("Auth Error:", error);
       let message = "An error occurred during authentication.";
+      
+      // Map Firebase error codes to user-friendly messages
       if (error.code === "auth/email-already-in-use") message = "This email is already registered.";
       if (error.code === "auth/weak-password") message = "Password should be at least 6 characters.";
       if (error.code === "auth/wrong-password") message = "Incorrect password.";
       if (error.code === "auth/user-not-found") message = "No account found with this email.";
       if (error.code === "auth/invalid-email") message = "Please enter a valid email address.";
+      if (error.code === "auth/invalid-credential") message = "Invalid email or password. Please try again.";
       
       toast({
         title: "Authentication Failed",
