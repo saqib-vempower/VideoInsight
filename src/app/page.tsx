@@ -31,6 +31,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
+import { motion } from "framer-motion";
 
 export default function Home() {
   const { user, isUserLoading } = useUser();
@@ -67,32 +68,66 @@ export default function Home() {
           
           <div className="space-y-8 max-w-4xl">
             <div className="space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-black uppercase tracking-widest animate-in fade-in zoom-in duration-500">
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.5 }}
+                className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-black uppercase tracking-widest"
+              >
                 <Sparkles className="h-3 w-3" />
                 Next-Gen Communication AI
-              </div>
-              <h1 className="text-5xl md:text-7xl font-extrabold font-headline leading-tight tracking-tight text-primary animate-in fade-in slide-in-from-top-8 duration-1000 ease-out fill-mode-both">
+              </motion.div>
+              
+              <motion.h1 
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, ease: "easeOut" }}
+                className="text-5xl md:text-7xl font-extrabold font-headline leading-tight tracking-tight text-primary"
+              >
                 Master Your Presence with <br /> 
-                <span className="text-foreground relative">
+                <motion.span 
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.8, delay: 0.5, ease: "easeOut" }}
+                  className="text-foreground relative inline-block"
+                >
                   Behavioral Intelligence
-                  <svg className="absolute -bottom-2 left-0 w-full h-3 text-accent/40" viewBox="0 0 100 10" preserveAspectRatio="none">
+                  <motion.svg 
+                    initial={{ pathLength: 0, opacity: 0 }}
+                    animate={{ pathLength: 1, opacity: 1 }}
+                    transition={{ duration: 1.2, delay: 1 }}
+                    className="absolute -bottom-2 left-0 w-full h-3 text-accent/60" 
+                    viewBox="0 0 100 10" 
+                    preserveAspectRatio="none"
+                  >
                     <path d="M0 5 Q 25 0, 50 5 T 100 5" fill="none" stroke="currentColor" strokeWidth="4" />
-                  </svg>
-                </span>
-              </h1>
-              <p className="text-xl md:text-2xl text-muted-foreground leading-relaxed max-w-2xl mx-auto animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-300 fill-mode-both">
+                  </motion.svg>
+                </motion.span>
+              </motion.h1>
+
+              <motion.p 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 1, delay: 0.8 }}
+                className="text-xl md:text-2xl text-muted-foreground leading-relaxed max-w-2xl mx-auto"
+              >
                 The only multimodal platform that audits video, audio, and transcripts against our proprietary behavioral matrix. Stop guessing and start growing.
-              </p>
+              </motion.p>
             </div>
 
-            <div className="flex flex-col sm:flex-row justify-center items-center gap-4 pt-4 animate-in fade-in zoom-in-95 duration-1000 delay-500 fill-mode-both">
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 1.2 }}
+              className="flex flex-col sm:flex-row justify-center items-center gap-4 pt-4"
+            >
               <Link href="/login">
-                <Button size="lg" className="h-16 px-12 text-xl gap-3 shadow-xl hover:shadow-2xl transition-all hover:scale-110 active:scale-95 duration-300 group bg-primary">
+                <Button size="lg" className="h-16 px-12 text-xl gap-3 shadow-xl hover:shadow-2xl transition-all hover:scale-105 active:scale-95 duration-300 group bg-primary">
                   Get Started
                   <ArrowRight className="h-6 w-6 group-hover:translate-x-2 transition-transform" />
                 </Button>
               </Link>
-            </div>
+            </motion.div>
           </div>
         </section>
 
