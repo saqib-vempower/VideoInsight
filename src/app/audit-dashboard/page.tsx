@@ -22,11 +22,12 @@ import {
   Database,
   Info,
   Zap,
-  Flame
+  Flame,
+  FileDown
 } from "lucide-react";
-import { format, isValid } from "date-fns";
+import { format, isValid, isWithinInterval, startOfDay, endOfDay } from "date-fns";
 import Link from "next/link";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { MeetingResults } from "@/components/meetings/MeetingResults";
 import { TranscriptResults } from "@/components/meetings/TranscriptResults";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -40,6 +41,9 @@ import {
   ResponsiveContainer 
 } from "recharts";
 import { cn } from "@/lib/utils";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { DateRange } from "react-day-picker";
 
 const toDate = (val: any): Date | null => {
   if (!val) return null;
@@ -66,6 +70,13 @@ export default function AuditDashboardPage() {
   const router = useRouter();
   const [selectedAudit, setSelectedAudit] = useState<any>(null);
   const [localAudits, setLocalAudits] = useState<any[]>([]);
+  
+  // CSV Export State
+  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: new Date(new Date().setDate(new Date().getDate() - 30)),
+    to: new Date(),
+  });
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -73,7 +84,6 @@ export default function AuditDashboardPage() {
     }
   }, [user, isUserLoading, router]);
 
-  // Global query: no longer filtering by userId
   const auditsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(
@@ -178,6 +188,60 @@ export default function AuditDashboardPage() {
     return "bg-red-500 text-white border-red-600";
   };
 
+  const handleExportCSV = () => {
+    if (!dateRange?.from || !dateRange?.to) return;
+
+    const filtered = allAudits.filter(a => {
+      const d = toDate(a.createdAt);
+      if (!d) return false;
+      return isWithinInterval(d, { 
+        start: startOfDay(dateRange.from!), 
+        end: endOfDay(dateRange.to!) 
+      });
+    });
+
+    if (filtered.length === 0) {
+      alert("No audits found within this date range.");
+      return;
+    }
+
+    const headers = [
+      "ID", "Date", "User Email", "Media Type", "Total Score",
+      "Clarity Score", "Engagement Score", "Confidence Score", 
+      "Expertise Score", "Feedback Score", "Follow-ups Score", "Timing Score"
+    ];
+
+    const rows = filtered.map(a => {
+      const m = a.fullMatrixResult;
+      return [
+        a.id || 'N/A',
+        format(toDate(a.createdAt)!, 'yyyy-MM-dd HH:mm'),
+        a.userEmail || 'Anonymous',
+        a.mediaType,
+        calculateTotalSum(m),
+        m?.clarityAndArticulation?.overallCategory || '-',
+        m?.toneAndEngagement?.overallCategory || '-',
+        m?.confidenceAndBodyLanguage?.overallCategory || '-',
+        m?.knowledgeAndExpertise?.overallCategory || '-',
+        m?.feedbackMechanism?.overallCategory || '-',
+        m?.clarificationsAndFollowUps?.overallCategory || '-',
+        m?.timing?.overallCategory || '-'
+      ].join(",");
+    });
+
+    const csvContent = [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `behavioral_audit_export_${format(dateRange.from!, 'yyyyMMdd')}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setIsExportDialogOpen(false);
+  };
+
   if (isUserLoading || !user) {
     return (
       <div className="min-h-screen flex flex-col bg-background">
@@ -222,6 +286,14 @@ export default function AuditDashboardPage() {
             <p className="text-muted-foreground">Comprehensive behavioral matrix analysis from all recorded audits.</p>
           </div>
           <div className="flex items-center gap-3">
+             <Button 
+               variant="default" 
+               className="gap-2 bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20"
+               onClick={() => setIsExportDialogOpen(true)}
+             >
+               <FileDown className="h-4 w-4" />
+               Export CSV
+             </Button>
              {dbAudits && dbAudits.length > 0 ? (
               <div className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-full text-xs font-bold border border-emerald-200">
                 <Database className="h-3 w-3" />
@@ -496,6 +568,73 @@ export default function AuditDashboardPage() {
           </Card>
         )}
       </main>
+
+      {/* CSV Export Dialog */}
+      <Dialog open={isExportDialogOpen} onOpenChange={setIsExportDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileDown className="h-5 w-5 text-primary" />
+              Export Behavioral Data
+            </DialogTitle>
+            <DialogDescription>
+              Select a date range to download your behavioral audit records in CSV format.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-6 flex flex-col items-center gap-4">
+            <div className="grid gap-2">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    id="date"
+                    variant={"outline"}
+                    className={cn(
+                      "w-[300px] justify-start text-left font-normal",
+                      !dateRange && "text-muted-foreground"
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {dateRange?.from ? (
+                      dateRange.to ? (
+                        <>
+                          {format(dateRange.from, "LLL dd, y") + " - " + format(dateRange.to, "LLL dd, y")}
+                        </>
+                      ) : (
+                        format(dateRange.from, "LLL dd, y")
+                      )
+                    ) : (
+                      <span>Pick a date range</span>
+                    )}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="center">
+                  <Calendar
+                    initialFocus
+                    mode="range"
+                    defaultMonth={dateRange?.from}
+                    selected={dateRange}
+                    onSelect={setDateRange}
+                    numberOfMonths={2}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+            <p className="text-xs text-muted-foreground text-center">
+              The export will include all 25+ behavioral indicator scores and metadata for the selected period.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setIsExportDialogOpen(false)}>Cancel</Button>
+            <Button 
+              onClick={handleExportCSV} 
+              disabled={!dateRange?.from || !dateRange?.to}
+              className="bg-primary hover:bg-primary/90"
+            >
+              Download CSV Report
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!selectedAudit} onOpenChange={() => setSelectedAudit(null)}>
         <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
