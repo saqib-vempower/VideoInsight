@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -375,7 +374,7 @@ export default function AuditDashboardPage() {
                     <CardTitle className="flex items-center gap-2">
                       <Flame className="h-5 w-5 text-orange-500" />
                       Global Engagement Heatmap
-                    </CardTitleKey>
+                    </CardTitle>
                     <CardDescription>Visualizing performance density across all users.</CardDescription>
                   </div>
                   <div className="flex gap-1">
