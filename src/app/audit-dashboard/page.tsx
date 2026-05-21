@@ -213,9 +213,10 @@ export default function AuditDashboardPage() {
 
     const rows = filtered.map(a => {
       const m = a.fullMatrixResult;
+      const auditDate = toDate(a.createdAt);
       return [
         a.id || 'N/A',
-        format(toDate(a.createdAt)!, 'yyyy-MM-dd HH:mm'),
+        auditDate ? format(auditDate, 'yyyy-MM-dd HH:mm') : 'N/A',
         a.userEmail || 'Anonymous',
         a.mediaType,
         calculateTotalSum(m),
@@ -374,7 +375,7 @@ export default function AuditDashboardPage() {
                     <CardTitle className="flex items-center gap-2">
                       <Flame className="h-5 w-5 text-orange-500" />
                       Global Engagement Heatmap
-                    </CardTitle>
+                    </CardTitleKey>
                     <CardDescription>Visualizing performance density across all users.</CardDescription>
                   </div>
                   <div className="flex gap-1">
