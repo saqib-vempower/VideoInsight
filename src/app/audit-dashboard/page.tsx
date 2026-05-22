@@ -365,7 +365,7 @@ export default function AuditDashboardPage() {
           </Card>
         </div>
 
-        {allAudits.length > 0 && (
+        {heatmapData.length > 0 && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <Card className="lg:col-span-2 border-primary/10 shadow-md">
               <CardHeader className="pb-2">
@@ -638,6 +638,14 @@ export default function AuditDashboardPage() {
 
       <Dialog open={!!selectedAudit} onOpenChange={() => setSelectedAudit(null)}>
         <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-headline">
+              Audit Intelligence Report
+            </DialogTitle>
+            <DialogDescription>
+              Detailed behavioral matrix analysis for the selected session.
+            </DialogDescription>
+          </DialogHeader>
           {selectedAudit && (
             <div className="mt-6">
               {selectedAudit.mediaType === 'transcript' ? (
