@@ -1,8 +1,7 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Download, ExternalLink, Play, UserCheck } from "lucide-react";
+import { UserCheck } from "lucide-react";
 import { FeedbackForm } from "@/components/qa/FeedbackForm";
 import { ScoreCards } from "@/components/dashboard/ScoreCards";
 import { MeetingMediaOutput } from "@/ai/flows/meeting-media-analysis-flow";
@@ -32,35 +31,10 @@ export function MeetingResults({ result, isQAMode = false }: MeetingResultsProps
     );
   }
 
-  const handleMediaNavigation = () => {
-    if (result.mediaUrl) {
-      window.open(result.mediaUrl, '_blank');
-    }
-  };
-
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         <div className="lg:col-span-1 space-y-4">
-           <Card className="border-primary/20 bg-primary/5">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-headline flex items-center gap-2 text-primary">
-                  <Play className="h-4 w-4" />
-                  Recording Controls
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2">
-                <Button variant="default" size="sm" className="w-full justify-start gap-2 shadow-sm" onClick={handleMediaNavigation} disabled={!result.mediaUrl}>
-                  <Download className="h-4 w-4" />
-                  Download Recording
-                </Button>
-                <Button variant="outline" size="sm" className="w-full justify-start gap-2 border-primary/20" onClick={handleMediaNavigation} disabled={!result.mediaUrl}>
-                  <ExternalLink className="h-4 w-4" />
-                  View Audit Video
-                </Button>
-              </CardContent>
-            </Card>
-
             {isQAMode && result.id && result.userId && (
               <FeedbackForm 
                 auditId={result.id} 
